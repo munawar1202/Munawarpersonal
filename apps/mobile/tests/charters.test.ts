@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { PullResponse, SyncApi } from '@/core/api';
 import {
   cancelCharter,
   completeCharter,
@@ -17,6 +18,7 @@ import { addPayment, charterMoney, listPayments, removePayment } from '@/core/pa
 import { listEngineReadings } from '@/core/readings';
 import { migrate } from '@/core/schema';
 import { clockIn } from '@/core/shifts';
+import { syncOnce } from '@/core/sync';
 
 import { nodeDriver, openTestDb, testDeps } from './helpers';
 
@@ -341,5 +343,63 @@ describe('upgrading from the first TestFlight build', () => {
 
     expect(await db.first('SELECT id FROM shifts')).toEqual({ id: shift.id });
     expect((await getCharter(db, charter.id))?.price_cents).toBe(65000);
+  });
+});
+
+describe('booking numbers and the owner\'s decisions', () => {
+  it('a charter keeps its booking number, tidied', async () => {
+    const db = await openTestDb();
+    const deps = testDeps(NINE_AM);
+
+    const charter = await createCharter(db, deps, trip({ bookingRef: '  W-1001 ' }));
+    deps.advance(1);
+    await updateCharter(db, deps, charter.id, trip({ bookingRef: 'W-1002' }));
+
+    expect((await getCharter(db, charter.id))?.booking_ref).toBe('W-1002');
+  });
+
+  it('a charter added in the back office arrives on the phone with its booking number and customer', async () => {
+    const db = await openTestDb();
+    const stamp = '2026-07-09T12:00:00+00:00';
+    const api: SyncApi = {
+      push: async () => ({ applied: {}, unchanged: {}, rejected: [] }),
+      pull: async (cursor): Promise<PullResponse> =>
+        cursor > 0
+          ? { changes: {}, cursor, has_more: false }
+          : {
+              changes: {
+                customers: [{ id: 'cust', created_at: stamp, updated_at: stamp, deleted_at: null, name: 'Sam Booker', phone: '555-0177', email: '' }],
+                charters: [{
+                  id: 'office', created_at: stamp, updated_at: stamp, deleted_at: null, customer_id: 'cust', scheduled_start: '2026-07-14T11:00:00+00:00',
+                  scheduled_end: null, actual_start: null, actual_end: null, trip_type: 'offshore', party_size: 3, price_cents: 65000,
+                  status: 'scheduled', source: 'back_office', external_id: null, external_payload: null, notes: '', locked_at: null, booking_ref: 'W-3003',
+                }],
+              },
+              cursor: 5,
+              has_more: false,
+            },
+    };
+
+    await syncOnce(db, api);
+
+    expect(await getCharter(db, 'office')).toMatchObject({ booking_ref: 'W-3003', customer_name: 'Sam Booker', source: 'back_office', status: 'scheduled' });
+  });
+});
+
+describe('upgrading from TestFlight build 7 or 8', () => {
+  it('keeps charters and expenses and gains booking numbers and approvals', async () => {
+    const db = createSqlDb(nodeDriver(':memory:'));
+    await migrate(db, 3);
+    const deps = testDeps(NINE_AM);
+    await db.run(
+      "INSERT INTO charters (id, created_at, updated_at, status, source, trip_type, notes) VALUES ('old', ?, ?, 'scheduled', 'manual', 'inshore', '')",
+      [NINE_AM, NINE_AM],
+    );
+
+    await migrate(db);
+
+    expect((await getCharter(db, 'old'))?.booking_ref).toBe('');
+    expect(await db.first('SELECT approval FROM expenses LIMIT 1')).toBeNull();
+    expect((await createCharter(db, deps, trip({ bookingRef: 'W-9' }))).booking_ref).toBe('W-9');
   });
 });

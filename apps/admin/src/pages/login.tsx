@@ -23,7 +23,7 @@ export function Login() {
         ...(usesCode ? { totp } : {}),
       })
       session.set(result.token)
-      navigate('/charters', { replace: true })
+      navigate('/calendar', { replace: true })
     } catch (failure) {
       setError((failure as Error).message)
       setTotp('')

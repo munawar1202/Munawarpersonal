@@ -2,12 +2,13 @@ export const MESSAGES = {
   unreachable: 'Cannot reach the server. Check the connection and try again.',
   timeout: 'The server took too long to answer. Try again.',
   genericFailure: 'Something went wrong. Please try again.',
-  lockedOut: 'This phone was locked out by the owner. Ask for a new pairing code.',
+  lockedOut: 'This phone was signed out by the owner. Sign in again to keep syncing.',
   unlockPrompt: 'Unlock Capt Cody',
   syncAllDone: 'All synced',
   syncWorking: 'Syncing…',
   syncOffline: 'No signal. Saved on this phone.',
-  pairingCodeRequired: 'Enter the pairing code from the back office.',
+  usernameRequired: 'Enter your user ID.',
+  passwordRequired: 'Enter your password.',
   serverRequired: 'Enter the server address.',
   unnamedSigner: 'Customer',
   cameraDenied: 'The camera is turned off for Capt Cody. Turn it on in the iPhone Settings, under Capt Cody.',
@@ -25,6 +26,15 @@ export const MESSAGES = {
   waiverNotAccepted: 'The customer needs to tick the box and sign before the trip can start.',
   charterGone: 'This charter is no longer on this phone.',
   customerModeExit: 'Captain: unlock to leave Customer Mode',
+  receiptMissing: 'No receipt yet. The business only pays this back once a receipt photo is added.',
+  estimateRequired: "This repair is over the limit that needs the owner's OK. Take a photo of the shop's estimate first.",
+  needsApproval: "Needs the owner's approval before the work starts.",
+  approved: 'Approved by the owner.',
+  declined: 'Declined by the owner.',
+  captainPays: 'Recorded as your own cost. It is not a business expense.',
+  projectLate: 'Arrived after the latest start time, so this counts as a half day.',
+  projectTooShort: 'Left before the minimum hours, so this counts as a half day.',
+  maintenanceOverLimit: 'More maintenance days than allowed this month.',
 } as const;
 
 export function waitingToSync(count: number) {
@@ -42,5 +52,7 @@ export const STATUS_LABELS = {
   cancelled: 'Cancelled',
 } as const;
 
+export const DAY_LABELS = { project: 'Project day', maintenance: 'Boat maintenance day', off: 'Day off' } as const;
+export const PAID_BY_LABELS = { company: 'The business pays', shared: 'Shared repair', captain: 'Your own cost' } as const;
 export const ENGINE_LABELS = { single: 'Engine', port: 'Port engine', starboard: 'Starboard engine' } as const;
 export const PAYMENT_LABELS = { deposit: 'Deposit', balance: 'Balance', tip: 'Tip' } as const;

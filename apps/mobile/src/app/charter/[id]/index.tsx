@@ -80,6 +80,7 @@ export default function CharterScreen() {
         {charter.customer_phone ? (
           <TextLink label={`Call ${charter.customer_phone}`} onPress={() => void Linking.openURL(`tel:${charter.customer_phone?.replace(/[^\d+]/g, '')}`)} />
         ) : null}
+        {charter.booking_ref !== '' && <Body muted>Booking {charter.booking_ref}</Body>}
         {charter.notes !== '' && <Body muted>{charter.notes}</Body>}
       </Card>
 

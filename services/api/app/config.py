@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     s3_public_endpoint_url: str | None = None
     # Comma-separated web addresses allowed to call this server from a browser (the back office).
     cors_origins: str = ""
+    # The interactive list of every server function (/docs). Handy on a laptop; off when hosted.
+    api_docs: bool = False
 
 
 settings = Settings()

@@ -49,6 +49,16 @@
           "photosPermission": "Capt Cody only uses the camera. It does not read your photo library.",
           "microphonePermission": "Capt Cody does not record sound. This is only asked if the camera is switched to video."
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Capt Cody notes where the phone is once when you clock in and once when you clock out of a project day. It never tracks you in between.",
+          "locationAlwaysAndWhenInUsePermission": "Capt Cody notes where the phone is once when you clock in and once when you clock out of a project day. It never tracks you in between.",
+          "locationAlwaysPermission": "Capt Cody notes where the phone is once when you clock in and once when you clock out of a project day. It never tracks you in between.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
       ]
     ],
     "experiments": {

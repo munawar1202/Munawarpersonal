@@ -20,6 +20,8 @@ export type Charter = Stamped & {
   source: string;
   notes: string;
   locked_at: string | null;
+  /** The booking system's number for the trip, such as the Wix booking number. */
+  booking_ref: string;
 };
 
 export type CharterView = Charter & { customer_name: string | null; customer_phone: string | null };
@@ -32,6 +34,7 @@ export type CharterInput = {
   partySize: number | null;
   priceCents: number | null;
   notes: string;
+  bookingRef?: string;
 };
 
 export type Signoff = Stamped & {
@@ -71,6 +74,7 @@ function details(input: CharterInput) {
     party_size: input.partySize,
     price_cents: input.priceCents,
     notes: input.notes.trim(),
+    booking_ref: (input.bookingRef ?? '').trim(),
   };
 }
 

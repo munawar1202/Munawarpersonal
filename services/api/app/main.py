@@ -8,14 +8,20 @@ from sqlalchemy import text
 from . import storage
 from .config import settings
 from .db import engine
-from .routers import admin, devices, reports
+from .routers import admin, devices, reports, owner_records
 
 log = logging.getLogger("capt_cody.api")
 
-app = FastAPI(title="Capt Cody API")
+app = FastAPI(
+    title="Capt Cody API",
+    docs_url="/docs" if settings.api_docs else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if settings.api_docs else None,
+)
 app.include_router(devices.router)
 app.include_router(admin.router)
 app.include_router(reports.router)
+app.include_router(owner_records.router)
 
 # The back office is a separate web page, so the browser needs permission to call this server from it.
 # Only the listed addresses get it; sessions travel in a header, never in cookies.

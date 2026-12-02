@@ -52,6 +52,7 @@ services:
       # The address a phone or browser uses to reach storage (upload and view links are built with it).
       S3_PUBLIC_ENDPOINT_URL: ${STORAGE_PUBLIC_URL}
       CORS_ORIGINS: ${ADMIN_ORIGIN}
+      API_DOCS: "true"
     ports:
       - "${API_PORT}:8000"
     volumes:

@@ -93,8 +93,9 @@ def admin_headers(client, admin_user):
 
 @pytest.fixture
 def device_headers(client, admin_headers):
-    code = client.post("/admin/pairing-codes", headers=admin_headers).json()["code"]
-    response = client.post("/devices/pair", json={"code": code, "device_name": "Cody's iPhone"})
+    login = {"username": "test-captain", "password": "test-captain-password"}
+    assert client.post("/admin/phone-users", json=login, headers=admin_headers).status_code == 201
+    response = client.post("/devices/login", json=login | {"device_name": "Cody's iPhone"})
     assert response.status_code == 200, response.text
     return {"Authorization": f"Bearer {response.json()['device_token']}"}
 

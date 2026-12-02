@@ -4,7 +4,7 @@ import { ScrollView, Switch, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/big-button';
 import { SyncBadge } from '@/components/sync-badge';
-import { setLockEnabled, startRepairing, syncNow, useAppState } from '@/state/app-store';
+import { setLockEnabled, startSigningIn, syncNow, useAppState } from '@/state/app-store';
 import { colors } from '@/theme/colors';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -57,7 +57,7 @@ export default function SettingsScreen() {
           </Row>
         </View>
         <BigButton label={sync.syncing ? 'Syncing…' : 'Sync now'} color={colors.brand} onPress={() => void syncNow()} disabled={sync.syncing || lockedOut} size="regular" />
-        <BigButton label="Enter a new pairing code" color={colors.textMuted} onPress={startRepairing} size="regular" />
+        <BigButton label="Sign in again" color={colors.textMuted} onPress={startSigningIn} size="regular" />
       </View>
 
       <Text style={{ color: colors.textMuted, fontSize: 14, textAlign: 'center' }}>

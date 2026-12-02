@@ -20,7 +20,7 @@ export const SYNCED_TABLES: Record<string, { columns: Record<string, ColumnType>
     columns: {
       ...BASE, customer_id: 'text', scheduled_start: 'time', scheduled_end: 'time', actual_start: 'time',
       actual_end: 'time', trip_type: 'text', party_size: 'int', price_cents: 'int', status: 'text', source: 'text',
-      external_id: 'text', external_payload: 'json', notes: 'text', locked_at: 'time',
+      external_id: 'text', external_payload: 'json', notes: 'text', locked_at: 'time', booking_ref: 'text',
     },
   },
   payments: { columns: { ...BASE, charter_id: 'text', kind: 'text', amount_cents: 'int', method: 'text', received_at: 'time' } },
@@ -29,7 +29,10 @@ export const SYNCED_TABLES: Record<string, { columns: Record<string, ColumnType>
     columns: {
       ...BASE, charter_id: 'text', category: 'text', amount_cents: 'int', vendor: 'text',
       payment_method: 'text', spent_at: 'time', notes: 'text', photo_id: 'text',
+      paid_by: 'text', needs_approval: 'bool', estimate_photo_id: 'text', work_day_id: 'text',
     },
+    // The owner's decision on a repair, made in the back office. The phone shows it but never sends it.
+    serverOnly: { approval: 'text', approval_at: 'time' },
   },
   signoffs: {
     columns: {
@@ -42,12 +45,23 @@ export const SYNCED_TABLES: Record<string, { columns: Record<string, ColumnType>
     // The server decides these; the phone stores them but never sends them.
     serverOnly: { upload_status: 'text', uploaded_at: 'time' },
   },
+  work_days: {
+    columns: {
+      ...BASE, day: 'text', kind: 'text', started_at: 'time', ended_at: 'time', site: 'text',
+      start_lat: 'real', start_lng: 'real', end_lat: 'real', end_lng: 'real', notes: 'text',
+    },
+  },
 };
 
 const SQL_TYPE: Record<ColumnType, string> = { text: 'TEXT', time: 'TEXT', json: 'TEXT', int: 'INTEGER', bool: 'INTEGER', real: 'REAL' };
 
 /** Columns added after the first build shipped. The first migration must not create them; a later one adds them. */
-const ADDED_LATER: Record<string, string[]> = { charters: ['price_cents'] };
+const ADDED_LATER: Record<string, string[]> = {
+  charters: ['price_cents', 'booking_ref'],
+  expenses: ['paid_by', 'needs_approval', 'estimate_photo_id', 'work_day_id', 'approval', 'approval_at'],
+};
+/** Whole tables added after the first build shipped. */
+const TABLES_ADDED_LATER = ['work_days'];
 
 function createTable(name: string): string {
   const { columns, serverOnly = {} } = SYNCED_TABLES[name];
@@ -61,7 +75,7 @@ function createTable(name: string): string {
 /** Each entry upgrades the phone's database by one version. Only ever add to the end. */
 const MIGRATIONS: string[] = [
   [
-    ...Object.keys(SYNCED_TABLES).map(createTable),
+    ...Object.keys(SYNCED_TABLES).filter((table) => !TABLES_ADDED_LATER.includes(table)).map(createTable),
     // One row per local change that the server has not confirmed yet.
     `CREATE TABLE outbox (
        seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -81,6 +95,19 @@ const MIGRATIONS: string[] = [
     'CREATE INDEX engine_readings_charter ON engine_readings (charter_id);',
     'CREATE INDEX expenses_spent_at ON expenses (spent_at);',
     'CREATE INDEX signoffs_charter ON signoffs (charter_id);',
+  ].join('\n'),
+  [
+    createTable('work_days'),
+    'CREATE INDEX work_days_day ON work_days (day);',
+    "ALTER TABLE expenses ADD COLUMN paid_by TEXT DEFAULT 'company';",
+    'ALTER TABLE expenses ADD COLUMN needs_approval INTEGER DEFAULT 0;',
+    'ALTER TABLE expenses ADD COLUMN estimate_photo_id TEXT;',
+    'ALTER TABLE expenses ADD COLUMN work_day_id TEXT;',
+  ].join('\n'),
+  [
+    "ALTER TABLE charters ADD COLUMN booking_ref TEXT DEFAULT '';",
+    'ALTER TABLE expenses ADD COLUMN approval TEXT;',
+    'ALTER TABLE expenses ADD COLUMN approval_at TEXT;',
   ].join('\n'),
 ];
 

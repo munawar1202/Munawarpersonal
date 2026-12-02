@@ -17,4 +17,6 @@ export const colors = {
   good: '#DDF3E4',
   onGood: '#0B4A22',
   star: '#D49B00',
+  project: '#5B3FB0',
+  maintenance: '#C25A00',
 } as const;

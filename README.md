@@ -19,13 +19,17 @@ It works without signal. Everything saves on the phone first and syncs when back
 |---|---|---|
 | M1 | Repo layout, local dev stack, first app build | Done; first build uploaded to TestFlight on 2026-11-30 |
 | M2 | Server and database: pairing, sync, photo upload, back office login | Built |
-| M5 | Back office: charters, hours, expenses, P&L, CSV export, phone pairing, settings | Built; 103 automated server tests pass, screens checked in a browser |
+| M5 | Back office: calendar, weekly report, days, charters, expenses, P&L, CSV export, phone app logins, settings | Built; 146 automated server tests pass, screens checked in a browser |
 | M3 | Phone offline core: pairing, Face ID lock, clock in/out saved on the phone, sync | Done; pairing, clock in/out and sync confirmed on a real iPhone on 2026-12-01 |
 | M4 | Phone: calendar, charters, payments, engine-hour photos, expenses with receipts, Customer Mode sign-off | Built; logic tested (68 tests + a whole trip against a real server, photos included); every screen clicked through in a browser preview. Uploaded to TestFlight as 1.0.0 (6) on 2026-12-01. Camera, finger signature and the Face ID exit from Customer Mode are not yet confirmed on a real iPhone |
+| M4b | Phone: kinds of day (project, boat maintenance, day off), the week at a glance, expenses sorted by who pays | Built; logic tested (91 tests + a round trip against a real server); screens clicked through in a browser preview. Built as 1.0.0 (7) on 2026-12-01. Location capture is not yet confirmed on a real iPhone. The back office does not show these days yet |
+| M4c | Phone sign-in with a user ID and password, replacing pairing codes | Built; logic tested (91 phone tests, 123 server tests, a real-server check signed in with a login); screens checked in a browser. Built as 1.0.0 (8) on 2026-12-01. Not yet tried on a real iPhone |
+| M4d | Shared calendar (charters, work days, days off on phone and back office); the owner adds and changes charters in the back office; weekly report, day counts, repair approvals, dock cash deposits, money checks | Built; 94 phone tests, 146 server tests, real-server checks including a charter added in the back office reaching the phone; back office pages checked in a browser. Built as 1.0.0 (9) on 2026-12-01. Not yet tried on a real iPhone |
 | M6 | Polished build for Cody | Not started |
 | M7 | Hosting | Not started |
 
 Decisions and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
+Setting up the servers: [docs/HOSTING.md](docs/HOSTING.md).
 
 ### Layout
 
@@ -93,8 +97,9 @@ Removing sample data never touches real data.
 
 ### How the server works, in short
 
-- **Pairing:** the back office creates a one-time code (valid 15 minutes). The phone trades it for a
-  permanent device token. A device can be revoked from the back office.
+- **Sign-in:** the owner adds a user ID and password under **Phone app** in the back office. The phone
+  signs in once and keeps a device token; the password is not stored on the phone. A new password, or
+  turning the login off, signs every phone using it out. Five wrong tries lock that login for 15 minutes.
 - **Sync:** the phone sends whole records; the newest edit wins. Sending the same batch twice is harmless,
   so a dropped connection never duplicates or loses data. The phone then asks for everything that changed
   since it last asked.
@@ -125,17 +130,20 @@ npx expo start --web --port 8063
 ```
 
 Open http://localhost:8063 and set the browser to a phone-sized window. This is for checking screens
-and flows only: it pretends to be paired, saves to the browser instead of a phone, cannot sync
+and flows only: it pretends to be signed in, saves to the browser instead of a phone, cannot sync
 (the server only answers the back office's address) and has no camera.
 
-### Pair a phone with the server on your laptop
+### Sign a phone in to the server on your laptop
 
-Until the server is hosted, the phone can only sync on the same Wi-Fi as the laptop.
+Until the server is hosted, the phone can only sync on the same Wi-Fi as the laptop, and some Wi-Fi
+networks (offices, hotels) block phones from reaching a laptop at all.
 
 1. Find the laptop's Wi-Fi address (`ipconfig`, the IPv4 line), for example `192.168.1.20`.
-2. In the back office, open **Phones** and create a pairing code.
-3. In the app, enter the code and the server address `192.168.1.20:8060`.
-4. The first time, iOS asks to allow local network access. Allow it, then tap Pair again.
+2. In the back office, open **Phone app** and add a login (or use an existing one).
+3. In the app, enter the user ID, the password and the server address `192.168.1.20:8060`.
+4. The first time, iOS asks to allow local network access. Allow it, then tap Sign in again.
+
+Once the server is hosted, its address is built into the app and step 3 is just user ID and password.
 
 Photos need one more setting, because the phone uploads them straight to file storage. In `infra/.env` set
 `STORAGE_BIND=0.0.0.0` and `STORAGE_PUBLIC_URL=http://<laptop address>:9060`, then run the

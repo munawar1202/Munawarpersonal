@@ -32,7 +32,25 @@ export const DEFAULT_SETTINGS = {
   waiver_version: 0,
   google_review_url: '',
   time_zone: 'America/New_York',
+  // Rules for days and expenses. These defaults mean "no rule": the owner sets the real ones in the back office.
+  project_sites: ['Office'],
+  project_day_latest_start: '',
+  project_day_min_hours: 0,
+  project_days_by_charters: [] as number[],
+  maintenance_days_per_month: 0,
+  off_days_per_week: 0,
+  shared_expense_categories: [] as string[],
+  captain_expense_categories: [] as string[],
+  shared_expense_approval_cents: 0,
+  receipts_required: true,
 };
+
+export const DAY_KIND = { project: 'project', maintenance: 'maintenance', off: 'off' } as const;
+export const PAID_BY = { company: 'company', shared: 'shared', captain: 'captain' } as const;
+export const MS_PER_HOUR = 3_600_000;
+export const DAYS_PER_WEEK = 7;
+/** How long clocking in or out waits for a GPS fix before going ahead without one. */
+export const LOCATION_TIMEOUT_MS = 6_000;
 
 export const CHARTER_STATUS = {
   scheduled: 'scheduled',
@@ -45,7 +63,7 @@ export const CHARTER_SOURCE_MANUAL = 'manual';
 export const PAYMENT_KIND = { deposit: 'deposit', balance: 'balance', tip: 'tip' } as const;
 export const READING_PHASE = { start: 'start', end: 'end' } as const;
 export const SIGNOFF_KIND = { waiver: 'waiver', completion: 'completion' } as const;
-export const MEDIA_KIND = { enginePhoto: 'engine_photo', receipt: 'receipt', signature: 'signature' } as const;
+export const MEDIA_KIND = { enginePhoto: 'engine_photo', receipt: 'receipt', signature: 'signature', estimate: 'estimate' } as const;
 export const UPLOAD_STATUS = { pending: 'pending', uploaded: 'uploaded', missing: 'missing' } as const;
 
 /** The server refuses amounts above this (services/api/app/schemas.py). */

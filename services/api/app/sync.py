@@ -28,6 +28,7 @@ SYNCED: dict[str, tuple[type[models.Synced], type[schemas.SyncedIn]]] = {
     "engine_readings": (models.EngineReading, schemas.EngineReadingIn),
     "expenses": (models.Expense, schemas.ExpenseIn),
     "signoffs": (models.Signoff, schemas.SignoffIn),
+    "work_days": (models.WorkDay, schemas.WorkDayIn),
 }
 
 MAX_PUSH_RECORDS = 2000

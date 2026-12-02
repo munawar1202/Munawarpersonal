@@ -59,6 +59,7 @@ export function CharterForm({ charter, day, onSaved }: { charter?: CharterView; 
   const [partySize, setPartySize] = useState(charter?.party_size ?? 2);
   const [price, setPrice] = useState(centsToInput(charter?.price_cents ?? null));
   const [notes, setNotes] = useState(charter?.notes ?? '');
+  const [bookingRef, setBookingRef] = useState(charter?.booking_ref ?? '');
   const [open, setOpen] = useState<'date' | 'time' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,6 +86,7 @@ export function CharterForm({ charter, day, onSaved }: { charter?: CharterView; 
         partySize,
         priceCents,
         notes,
+        bookingRef,
       };
       const id = charter ? charter.id : (await createCharter(db, deps, input)).id;
       if (charter) await updateCharter(db, deps, charter.id, input);
@@ -155,6 +157,7 @@ export function CharterForm({ charter, day, onSaved }: { charter?: CharterView; 
         <Choice label="Trip type" options={tripTypes} value={tripType} onChange={setTripType} format={titleCase} />
         <Stepper label="People" value={partySize} onChange={setPartySize} max={MAX_PARTY_SIZE} />
         <Field label="Trip price" value={price} onChangeText={setPrice} keyboardType="decimal-pad" prefix="$" placeholder="Optional" />
+        <Field label="Booking number (Wix)" value={bookingRef} onChangeText={setBookingRef} autoCapitalize="none" placeholder="Optional" />
         <Field label="Notes" value={notes} onChangeText={setNotes} multiline placeholder="Optional" />
       </Card>
 

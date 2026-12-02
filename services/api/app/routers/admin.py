@@ -11,7 +11,6 @@ from ..deps import CurrentAdminSession, Db, utcnow
 router = APIRouter(prefix="/admin", tags=["Back office"])
 
 SESSION_HOURS = 12
-PAIRING_CODE_MINUTES = 15
 MAX_FAILED_LOGINS = 5
 LOCKOUT_MINUTES = 15
 
@@ -67,19 +66,84 @@ def me(db: Db, session: CurrentAdminSession) -> dict[str, Any]:
     return {"email": user.email, "session_expires_at": session.expires_at}
 
 
-@router.post("/pairing-codes", status_code=201, summary="Create a one-time code to pair a phone")
-def create_pairing_code(db: Db, session: CurrentAdminSession) -> dict[str, Any]:
-    code = security.new_pairing_code()
-    expires_at = utcnow() + timedelta(minutes=PAIRING_CODE_MINUTES)
-    db.add(
-        models.PairingCode(
-            id=uuid.uuid4(),
-            code_hash=security.hash_token(security.normalize_pairing_code(code)),
-            expires_at=expires_at,
-        )
+def _phone_user_out(db, user: models.PhoneUser) -> schemas.PhoneUserOut:
+    devices = db.scalars(
+        select(models.Device).where(models.Device.phone_user_id == user.id, models.Device.revoked_at.is_(None))
+    ).all()
+    seen = [d.last_seen_at for d in devices if d.last_seen_at is not None]
+    return schemas.PhoneUserOut(
+        id=user.id,
+        username=user.username,
+        active=user.disabled_at is None,
+        created_at=user.created_at,
+        phones=len(devices),
+        last_seen_at=max(seen, default=None),
     )
+
+
+def _phone_user_or_404(db, user_id: uuid.UUID) -> models.PhoneUser:
+    user = db.get(models.PhoneUser, user_id, with_for_update=True)
+    if user is None:
+        raise HTTPException(404, "No such login.")
+    return user
+
+
+def _sign_out_phones(db, user: models.PhoneUser) -> None:
+    """A signed-out phone keeps its unsent work; it syncs again once someone signs in with a valid login."""
+    now = utcnow()
+    for device in db.scalars(
+        select(models.Device).where(models.Device.phone_user_id == user.id, models.Device.revoked_at.is_(None))
+    ):
+        device.revoked_at = now
+
+
+@router.get("/phone-users", response_model=list[schemas.PhoneUserOut], summary="Logins for the phone app")
+def list_phone_users(db: Db, session: CurrentAdminSession) -> Any:
+    users = db.scalars(select(models.PhoneUser).order_by(models.PhoneUser.created_at)).all()
+    return [_phone_user_out(db, user) for user in users]
+
+
+@router.post("/phone-users", status_code=201, response_model=schemas.PhoneUserOut, summary="Add a login for the phone app")
+def create_phone_user(body: schemas.PhoneUserIn, db: Db, session: CurrentAdminSession) -> Any:
+    if db.scalar(select(models.PhoneUser).where(models.PhoneUser.username == body.username)) is not None:
+        raise HTTPException(409, f"There is already a login called {body.username}.")
+    user = models.PhoneUser(
+        id=uuid.uuid4(), username=body.username, password_hash=security.hash_password(body.password), created_at=utcnow()
+    )
+    db.add(user)
     db.commit()
-    return {"code": code, "expires_at": expires_at}
+    return _phone_user_out(db, user)
+
+
+@router.post(
+    "/phone-users/{user_id}/password",
+    response_model=schemas.PhoneUserOut,
+    summary="Set a new password and sign every phone out",
+)
+def reset_phone_password(user_id: uuid.UUID, body: schemas.PasswordIn, db: Db, session: CurrentAdminSession) -> Any:
+    user = _phone_user_or_404(db, user_id)
+    user.password_hash = security.hash_password(body.password)
+    user.failed_logins, user.locked_until = 0, None
+    _sign_out_phones(db, user)
+    db.commit()
+    return _phone_user_out(db, user)
+
+
+@router.post("/phone-users/{user_id}/disable", response_model=schemas.PhoneUserOut, summary="Turn a login off and sign its phones out")
+def disable_phone_user(user_id: uuid.UUID, db: Db, session: CurrentAdminSession) -> Any:
+    user = _phone_user_or_404(db, user_id)
+    user.disabled_at = user.disabled_at or utcnow()
+    _sign_out_phones(db, user)
+    db.commit()
+    return _phone_user_out(db, user)
+
+
+@router.post("/phone-users/{user_id}/enable", response_model=schemas.PhoneUserOut, summary="Turn a login back on")
+def enable_phone_user(user_id: uuid.UUID, db: Db, session: CurrentAdminSession) -> Any:
+    user = _phone_user_or_404(db, user_id)
+    user.disabled_at = None
+    db.commit()
+    return _phone_user_out(db, user)
 
 
 @router.get("/devices", response_model=list[schemas.DeviceOut], summary="Paired phones")

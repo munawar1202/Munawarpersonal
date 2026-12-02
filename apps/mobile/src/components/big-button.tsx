@@ -46,7 +46,7 @@ export function BigButton({ label, color, onPress, disabled = false, size = 'her
           transitionDuration: 140,
           transitionTimingFunction: 'ease-out',
         }}>
-        <Text style={{ color: colors.onAction, fontSize: hero ? 34 : 20, fontWeight: '800' }}>{label}</Text>
+        <Text style={{ color: colors.onAction, fontSize: hero ? 34 : 20, fontWeight: '800', textAlign: 'center' }}>{label}</Text>
       </Animated.View>
     </Pressable>
   );

@@ -65,11 +65,12 @@ async function request<T>(fetcher: typeof fetch, url: string, init: RequestInit)
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
-export function pairDevice(serverUrl: string, code: string, deviceName: string, fetcher: typeof fetch = fetch) {
-  return request<{ device_id: string; device_token: string }>(fetcher, `${normalizeServerUrl(serverUrl)}/devices/pair`, {
+/** Trades the user ID and password the owner set up for a token this phone keeps. The password is not stored. */
+export function signIn(serverUrl: string, username: string, password: string, deviceName: string, fetcher: typeof fetch = fetch) {
+  return request<{ device_id: string; device_token: string }>(fetcher, `${normalizeServerUrl(serverUrl)}/devices/login`, {
     method: 'POST',
     headers: JSON_HEADERS,
-    body: JSON.stringify({ code: code.trim(), device_name: deviceName.trim() }),
+    body: JSON.stringify({ username: username.trim(), password, device_name: deviceName.trim() }),
   });
 }
 
