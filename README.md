@@ -17,11 +17,11 @@ It works without signal. Everything saves on the phone first and syncs when back
 
 | Milestone | What | State |
 |---|---|---|
-| M1 | Repo layout, local dev stack, first app build | In progress: built and checked locally; TestFlight upload pending |
-| M2 | API and database | Not started |
-| M3 | Offline core: pairing, Face ID, clock in/out, sync queue | Not started |
-| M4 | Calendar, charter flow, expenses, Customer Mode | Not started |
-| M5 | Back office reports | Not started |
+| M1 | Repo layout, local dev stack, first app build | Built and checked locally; TestFlight upload waiting on an Apple key |
+| M2 | Server and database: pairing, sync, photo upload, back office login | Built; 75 automated tests pass |
+| M5 | Back office reports (moved up: testable in a browser) | Next |
+| M3 | Phone offline core: pairing, Face ID, clock in/out, sync queue | Not started |
+| M4 | Phone: calendar, charter flow, expenses, Customer Mode | Not started |
 | M6 | Polished build for Cody | Not started |
 | M7 | Hosting | Not started |
 
@@ -52,9 +52,34 @@ Then open http://localhost:8060/health. You should see:
 {"status":"ok","database":"ok","storage":"ok"}
 ```
 
-- API pages for developers: http://localhost:8060/docs
+- Every server function, with a try-it-out button: http://localhost:8060/docs
 - Run the server tests: `docker compose -f infra/docker-compose.yml exec api python -m pytest -q`
 - Stop everything: `docker compose -f infra/docker-compose.yml down`
+
+Database changes are applied automatically each time the local server starts.
+
+### Create your back office login
+
+There is no sign-up page. The owner's login is created once, from the laptop:
+
+```
+docker compose -f infra/docker-compose.yml exec api python -m app.cli create-admin you@example.com
+```
+
+It asks for a password (12+ characters), then shows a QR code. Scan it with an authenticator app.
+Signing in needs email + password + the app's 6-digit code.
+
+### How the server works, in short
+
+- **Pairing:** the back office creates a one-time code (valid 15 minutes). The phone trades it for a
+  permanent device token. A device can be revoked from the back office.
+- **Sync:** the phone sends whole records; the newest edit wins. Sending the same batch twice is harmless,
+  so a dropped connection never duplicates or loses data. The phone then asks for everything that changed
+  since it last asked.
+- **Photos:** stored privately. The phone gets a 15-minute upload link; the server re-reads the stored file
+  and checks its fingerprint before marking it uploaded. The back office views photos through 5-minute links.
+- **Sign-off lock:** once the customer taps Done, the server refuses any change to their rating, comment,
+  signature or tip. Expenses and balance payments can still be added.
 
 ### Run the app
 

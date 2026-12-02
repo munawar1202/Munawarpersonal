@@ -1,24 +1,18 @@
 import logging
 
-import boto3
-from botocore.config import Config
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
-from .config import settings
+from . import storage
+from .db import engine
+from .routers import admin, devices
 
 log = logging.getLogger("capt_cody.api")
 
-engine = create_engine(settings.database_url, pool_pre_ping=True)
-# boto3 still signs presigned URLs the old (v2) way by default; S3-compatible stores reject that.
-s3 = boto3.client(
-    "s3",
-    endpoint_url=settings.s3_endpoint_url,
-    config=Config(signature_version="s3v4"),
-)
-
 app = FastAPI(title="Capt Cody API")
+app.include_router(devices.router)
+app.include_router(admin.router)
 
 
 def ping_database() -> None:
@@ -27,7 +21,7 @@ def ping_database() -> None:
 
 
 def ping_storage() -> None:
-    s3.head_bucket(Bucket=settings.s3_bucket)
+    storage.ping()
 
 
 def _check(name: str, ping) -> str:
@@ -39,7 +33,7 @@ def _check(name: str, ping) -> str:
         return "down"
 
 
-@app.get("/health")
+@app.get("/health", tags=["Status"], summary="Is the server, its database and its storage working?")
 def health() -> JSONResponse:
     checks = {
         "database": _check("database", lambda: ping_database()),

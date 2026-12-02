@@ -24,6 +24,25 @@ One line per decision, with the reason. Newest at the bottom.
 | 2026-11-23 | Local ports: API 8060, database 5460, storage 9060 (changeable in `infra/.env`). | The usual ports are taken by other projects on the dev laptop. |
 | 2026-11-23 | The app is published from the owner's company Apple Developer account. | It already exists and is paid for. |
 | 2026-11-23 | App ID (bundle ID) is `com.captcody.charters`, named after the business, not the company. Proposed; becomes permanent at the first upload. | A neutral ID keeps the app movable to another Apple account later without renaming. |
+| 2026-11-23 | Build order changed: back office comes right after the server, before the phone features. | It can be tested in a browser today, while the TestFlight upload waits on an Apple key. |
+| 2026-11-23 | Sync rule: the newest edit wins, judged by the phone's own timestamp. Re-sending is always safe. | One phone, often offline. Simple, and nothing is duplicated or lost on a dropped connection. |
+| 2026-11-23 | The server numbers every stored change with one shared counter; the phone asks for "everything after number N". | Does not depend on any clock being right. |
+| 2026-11-23 | No database-enforced links between synced tables (a payment's charter, a reading's photo). | After days offline, records can arrive in any order; a strict link would reject data the phone can never resend. |
+| 2026-11-23 | The sign-off lock is enforced by the server. Rating, comment, signature and tip are frozen once locked; expenses and balance payments stay open. | The phone alone cannot be trusted to enforce it. Fuel receipts often come after the trip. |
+| 2026-11-23 | The phone stamps the sign-off, the tip and the lock with one shared timestamp. | Lets the server accept them even if poor signal splits them across uploads, while still refusing later edits. |
+| 2026-11-23 | Money is stored as whole cents, times in UTC, engine hours to one decimal. | Avoids rounding and time zone errors in reports. |
+| 2026-11-23 | A photo counts as uploaded only after the server re-reads it from storage and its fingerprint matches the phone's. | "Never lose data": the phone keeps its copy until the server proves it has an intact one. |
+| 2026-11-23 | Photo links are short-lived (15 minutes to upload, 5 to view) and the storage bucket has no public access. | Signatures and receipts are private. |
+| 2026-11-23 | Device tokens, session tokens and pairing codes are stored only as fingerprints; passwords with Argon2. | A leaked database does not hand out working logins. |
+| 2026-11-23 | Back office login locks for 15 minutes after 5 wrong tries; an authenticator code works once; sessions last 12 hours. | Customer data sits behind this login. |
+| 2026-11-23 | The owner's login is created by a command on the laptop/server. There is no sign-up or password-reset page. | One user. Fewer pages means fewer ways in. |
+| 2026-11-23 | Pairing codes: 8 characters, one use, valid 15 minutes. | Easy to type on a phone; useless if seen later. |
+
+## Known limits (accepted for now)
+
+- The change counter assumes writes are not heavily concurrent. Fine for one phone; revisit before adding many devices.
+- The pairing endpoint has no limit on wrong guesses yet. A code is 8 random characters and expires in 15 minutes; add a limit when hosting is set up.
+- The server's function-list page (`/docs`) is open. Decide whether to hide it when hosting is set up.
 
 ## Open
 

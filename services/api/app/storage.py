@@ -1,0 +1,57 @@
+import hashlib
+import uuid
+
+import boto3
+from botocore.config import Config
+from botocore.exceptions import ClientError
+
+from .config import settings
+
+UPLOAD_LINK_SECONDS = 15 * 60
+VIEW_LINK_SECONDS = 5 * 60
+MAX_PHOTO_BYTES = 15 * 1024 * 1024
+
+# boto3 still signs presigned URLs the old (v2) way by default; S3-compatible stores reject that.
+_config = Config(signature_version="s3v4")
+s3 = boto3.client("s3", endpoint_url=settings.s3_endpoint_url, config=_config)
+# Links handed to phones and browsers must carry the address *they* use to reach storage.
+_link_signer = boto3.client(
+    "s3", endpoint_url=settings.s3_public_endpoint_url or settings.s3_endpoint_url, config=_config
+)
+
+
+def media_key(media_id: uuid.UUID) -> str:
+    return f"media/{media_id}"
+
+
+def ping() -> None:
+    s3.head_bucket(Bucket=settings.s3_bucket)
+
+
+def upload_link(key: str) -> str:
+    return _link_signer.generate_presigned_url(
+        "put_object", Params={"Bucket": settings.s3_bucket, "Key": key}, ExpiresIn=UPLOAD_LINK_SECONDS
+    )
+
+
+def view_link(key: str) -> str:
+    return _link_signer.generate_presigned_url(
+        "get_object", Params={"Bucket": settings.s3_bucket, "Key": key}, ExpiresIn=VIEW_LINK_SECONDS
+    )
+
+
+def stored_fingerprint(key: str) -> tuple[int, str] | None:
+    """Size and SHA-256 of what is actually in storage, or None if nothing is there."""
+    try:
+        body = s3.get_object(Bucket=settings.s3_bucket, Key=key)["Body"]
+    except ClientError as error:
+        if error.response["Error"]["Code"] in ("NoSuchKey", "404"):
+            return None
+        raise
+    digest, size = hashlib.sha256(), 0
+    for chunk in body.iter_chunks(1024 * 1024):
+        size += len(chunk)
+        if size > MAX_PHOTO_BYTES:
+            break
+        digest.update(chunk)
+    return size, digest.hexdigest()

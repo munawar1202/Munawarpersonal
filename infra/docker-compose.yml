@@ -49,11 +49,12 @@ services:
       AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY}
       AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY}
       AWS_DEFAULT_REGION: us-east-1
+      # The address a phone or browser uses to reach storage (upload and view links are built with it).
+      S3_PUBLIC_ENDPOINT_URL: ${STORAGE_PUBLIC_URL}
     ports:
       - "${API_PORT}:8000"
     volumes:
-      - ../services/api/app:/srv/app
-      - ../services/api/tests:/srv/tests
+      - ../services/api:/srv
     depends_on:
       db:
         condition: service_healthy

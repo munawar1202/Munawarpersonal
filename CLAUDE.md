@@ -33,3 +33,7 @@ The owner is not a developer but understands technology at a product level.
   do not switch the machine-wide default, other projects depend on it.
 - API tests run inside the container: `docker compose -f infra/docker-compose.yml exec api python -m pytest -q`.
 - Offline-first is the core requirement: client-generated UUIDs, outbox queue, idempotent upserts, soft deletes.
+- Sync contract lives in `services/api/app/sync.py` (rules) and `services/api/tests/test_sync.py` (behavior).
+  The phone must stamp a completion sign-off, its tip and the charter's `locked_at` with one shared timestamp.
+- New database changes: edit `app/models.py`, then generate a migration inside the container
+  (`alembic revision --autogenerate -m "..."`) and review it by hand. Tests build their database from the migrations.
