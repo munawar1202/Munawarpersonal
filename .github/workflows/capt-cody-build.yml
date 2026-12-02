@@ -3,9 +3,9 @@ name: Capt Cody build
 # Pull requests: build both images, no push, no secrets (safe for forks).
 # Push to main: build and push both images to ECR. The cluster picks up the new tag by itself.
 #
-# Needed in the repo settings (nothing about the hosting account lives in this file):
-#   Secrets:   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY   (an IAM user that can only push to the two ECR repos)
-#   Variables: AWS_REGION, VITE_API_URL                   (VITE_API_URL = the API's public https address)
+# Needed in the repo settings: two secrets only.
+#   Secrets: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY (an IAM user that can only push to the two ECR repos)
+# The region and the API's public address are not secret, so they are written in this file.
 
 on:
   pull_request:
@@ -38,7 +38,7 @@ jobs:
       - name: Build API image (prod target)
         run: docker build --target prod -t capt-cody-api:verify services/api
       - name: Build back office image
-        run: docker build --build-arg VITE_API_URL=https://api.example.invalid -t capt-cody-admin:verify apps/admin
+        run: docker build --build-arg VITE_API_URL=https://api.fishcaptaincody.com -t capt-cody-admin:verify apps/admin
 
   publish:
     # main only, also for manual runs: the cluster deploys any new image tag by itself.
@@ -52,7 +52,7 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ vars.AWS_REGION }}
+          aws-region: us-east-1
 
       - name: Log in to ECR
         id: ecr
@@ -61,7 +61,7 @@ jobs:
       - name: Build and push
         env:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
-          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_API_URL: https://api.fishcaptaincody.com
         run: |
           set -euo pipefail
           # Semver tag so Flux can order releases: 0.1.<run number>
