@@ -1,0 +1,72 @@
+name: Capt Cody build
+
+# Pull requests: build both images, no push, no secrets (safe for forks).
+# Push to main: build and push both images to ECR. The cluster picks up the new tag by itself.
+#
+# Needed in the repo settings (nothing about the hosting account lives in this file):
+#   Secrets:   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY   (an IAM user that can only push to the two ECR repos)
+#   Variables: AWS_REGION, VITE_API_URL                   (VITE_API_URL = the API's public https address)
+
+on:
+  pull_request:
+    paths:
+      - "services/api/**"
+      - "apps/admin/**"
+      - ".github/workflows/capt-cody-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "services/api/**"
+      - "apps/admin/**"
+      - ".github/workflows/capt-cody-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: capt-cody-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image (prod target)
+        run: docker build --target prod -t capt-cody-api:verify services/api
+      - name: Build back office image
+        run: docker build --build-arg VITE_API_URL=https://api.example.invalid -t capt-cody-admin:verify apps/admin
+
+  publish:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: |
+          set -euo pipefail
+          # Semver tag so Flux can order releases: 0.1.<run number>
+          TAG="0.1.${{ github.run_number }}"
+
+          docker build --target prod -t "$REGISTRY/capt-cody/api:$TAG" services/api
+          docker push "$REGISTRY/capt-cody/api:$TAG"
+
+          docker build --build-arg VITE_API_URL="$VITE_API_URL" -t "$REGISTRY/capt-cody/admin:$TAG" apps/admin
+          docker push "$REGISTRY/capt-cody/admin:$TAG"
