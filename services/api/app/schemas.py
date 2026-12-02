@@ -109,7 +109,7 @@ class PairIn(BaseModel):
 class LoginIn(BaseModel):
     email: Annotated[str, StringConstraints(min_length=3, max_length=320)]
     password: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
-    totp: Annotated[str, StringConstraints(min_length=6, max_length=6, pattern=r"^\d{6}$")]
+    totp: Annotated[str, StringConstraints(min_length=6, max_length=6, pattern=r"^\d{6}$")] | None = None
 
 
 OptionList = Annotated[

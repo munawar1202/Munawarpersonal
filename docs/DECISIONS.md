@@ -46,6 +46,15 @@ One line per decision, with the reason. Newest at the bottom.
 | 2026-11-30 | App ID `com.captcody.charters` is now registered with Apple and permanent. | First build was made on 2026-11-30. |
 | 2026-11-30 | The app is called "Capt Cody Manage" in App Store Connect and TestFlight; the name under the icon on the phone stays "Capt Cody". | Owner's choice of store name. |
 | 2026-11-30 | Builds are signed and uploaded with an App Store Connect team key file, not an Apple password. The key file lives outside this repo and is passed to the build tool through environment variables. | Apple rejected password sign-in from the build tool; a key also means no password is ever typed into a terminal. A public repo must never contain the key or its IDs. |
+| 2026-11-30 | The phone saves every change in its own database first, and adds it to a send-queue in the same step. | A change and its place in the queue can never come apart, even if the app is killed mid-tap. |
+| 2026-11-30 | A record the server refuses is set aside and shown as "could not be sent", not resent forever. Editing it tries again. | One bad record must not block everything behind it or drain the battery retrying. |
+| 2026-11-30 | An incoming copy from the server never overwrites a record that still has unsent changes on the phone. | What Cody just typed wins until the server has it. |
+| 2026-11-30 | The app locks with Face ID or the phone passcode on opening and after a minute in the background. Turning the lock off itself needs Face ID or the passcode. | Customer data is on the phone; a borrowed or found phone should not open it, and nobody else can switch the lock off. |
+| 2026-11-30 | A phone the owner locks out keeps working offline and keeps its data. Entering a new pairing code resumes syncing. | Locking a phone out must never destroy unsent work. |
+| 2026-11-30 | The device token lives in the iOS Keychain, marked this-device-only. | It is not copied to another phone through a backup. |
+| 2026-11-30 | The server address is typed once at pairing. Plain (unencrypted) connections are allowed only to addresses on the local network. | There is no hosted server yet; testing happens over the laptop's Wi-Fi. The hosted server will use an encrypted address. |
+| 2026-11-30 | The phone's logic is tested by running its real database statements on a desktop SQLite, plus one test against a real running server. | Proves the sync rules without needing a phone for every change. |
+| 2026-11-30 | Back office sign-in is email + password. The authenticator-app code is now optional and off by default (replaces the 2026-11-23 choice). | Owner's call: two people use it, keep it simple. It can be switched on per login when the login is created. |
 
 ## Known limits (accepted for now)
 
@@ -56,3 +65,4 @@ One line per decision, with the reason. Newest at the bottom.
 ## Open
 
 - Infrastructure owner's confirmation of the hosting plan.
+- Before the back office is reachable from the internet: set a strong password and decide whether to switch the authenticator code on.

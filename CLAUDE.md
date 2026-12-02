@@ -35,6 +35,10 @@ The owner is not a developer but understands technology at a product level.
   `eas submit --non-interactive` only reads the key from `eas.json` (`ascApiKeyPath`, `ascApiKeyId`, `ascApiKeyIssuerId`):
   add them for the upload, remove them straight after, and check `git diff` before any commit.
   `npx eas-cli@latest` can take 10+ minutes to start on the dev laptop; running the cached copy with `node <npx cache>/eas-cli/bin/run` is instant.
+- Phone logic lives in `apps/mobile/src/core` and must stay free of Expo/React Native imports so it runs under
+  `npm --prefix apps/mobile test` (vitest + Node's SQLite). Expo-specific code goes in `src/platform` and `src/state`.
+  Fixed values go in `src/core/constants.ts`, user-facing status/error text in `src/core/messages.ts`.
+  When a synced table changes on the server, update `SYNCED_TABLES` in `src/core/schema.ts` and add a migration there.
 - API tests run inside the container: `docker compose -f infra/docker-compose.yml exec api python -m pytest -q`.
 - Offline-first is the core requirement: client-generated UUIDs, outbox queue, idempotent upserts, soft deletes.
 - Sync contract lives in `services/api/app/sync.py` (rules) and `services/api/tests/test_sync.py` (behavior).

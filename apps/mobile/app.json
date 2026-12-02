@@ -13,6 +13,12 @@
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "NSLocalNetworkUsageDescription": "Capt Cody syncs with the owner's server when it is on the same Wi-Fi network."
       }
     },
     "web": {
@@ -26,6 +32,14 @@
           "backgroundColor": "#0B3D5C",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Capt Cody uses Face ID so only you can open the app and its customer data."
         }
       ]
     ],

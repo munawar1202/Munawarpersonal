@@ -25,6 +25,26 @@ def test_login_rejects_wrong_authenticator_code(client, admin_user):
     assert _login(client, admin_user, totp="000000").status_code == 401
 
 
+def test_login_refuses_a_missing_code_when_an_authenticator_is_set_up(client, admin_user):
+    response = client.post("/admin/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+
+    assert response.status_code == 401
+
+
+def test_login_without_an_authenticator_needs_only_email_and_password(client, db):
+    from app.admin_users import create_admin
+
+    create_admin(db, ADMIN_EMAIL, ADMIN_PASSWORD)
+
+    response = client.post("/admin/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+    wrong = client.post("/admin/login", json={"email": ADMIN_EMAIL, "password": "not the password"})
+
+    assert response.status_code == 200
+    assert wrong.status_code == 401
+    me = client.get("/admin/me", headers={"Authorization": f"Bearer {response.json()['token']}"})
+    assert me.json()["email"] == ADMIN_EMAIL
+
+
 def test_login_rejects_unknown_email_the_same_way(client, admin_user):
     response = client.post(
         "/admin/login", json={"email": "nobody@example.test", "password": ADMIN_PASSWORD, "totp": "123456"}

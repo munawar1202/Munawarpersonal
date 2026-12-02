@@ -16,7 +16,7 @@ MAX_FAILED_LOGINS = 5
 LOCKOUT_MINUTES = 15
 
 
-@router.post("/login", summary="Sign in with email, password and authenticator code")
+@router.post("/login", summary="Sign in with email and password (plus authenticator code, if one is set up)")
 def login(body: schemas.LoginIn, db: Db) -> dict[str, Any]:
     now = utcnow()
     user = db.scalar(
@@ -26,8 +26,13 @@ def login(body: schemas.LoginIn, db: Db) -> dict[str, Any]:
         raise HTTPException(429, "Too many failed attempts. Try again in a few minutes.")
 
     password_ok = security.verify_password(user.password_hash if user else None, body.password)
-    step = security.matching_totp_step(user.totp_secret, body.totp, now) if user else None
-    if not (user and password_ok and step is not None and step > user.last_totp_step):
+    if user is None or user.totp_secret is None:
+        step = user.last_totp_step if user else None
+        code_ok = True
+    else:
+        step = security.matching_totp_step(user.totp_secret, body.totp, now) if body.totp else None
+        code_ok = step is not None and step > user.last_totp_step
+    if not (user and password_ok and code_ok):
         if user is not None:
             user.failed_logins += 1
             if user.failed_logins >= MAX_FAILED_LOGINS:
@@ -35,7 +40,7 @@ def login(body: schemas.LoginIn, db: Db) -> dict[str, Any]:
                 user.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
             db.commit()
         # One message for every kind of failure, so it reveals nothing about which part was wrong.
-        raise HTTPException(401, "Email, password or code is incorrect.")
+        raise HTTPException(401, "Those sign-in details are incorrect.")
 
     user.failed_logins, user.locked_until, user.last_totp_step = 0, None, step
     token = security.new_token("cca")

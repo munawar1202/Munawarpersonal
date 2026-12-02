@@ -19,8 +19,8 @@ It works without signal. Everything saves on the phone first and syncs when back
 |---|---|---|
 | M1 | Repo layout, local dev stack, first app build | Done; first build uploaded to TestFlight on 2026-11-30 |
 | M2 | Server and database: pairing, sync, photo upload, back office login | Built |
-| M5 | Back office: charters, hours, expenses, P&L, CSV export, phone pairing | Built; 98 automated server tests pass, screens checked in a browser |
-| M3 | Phone offline core: pairing, Face ID, clock in/out, sync queue | Not started |
+| M5 | Back office: charters, hours, expenses, P&L, CSV export, phone pairing | Built; 101 automated server tests pass, screens checked in a browser |
+| M3 | Phone offline core: pairing, Face ID lock, clock in/out saved on the phone, sync | Built; logic tested (28 tests + a real-server check); not yet confirmed on a real iPhone |
 | M4 | Phone: calendar, charter flow, expenses, Customer Mode | Not started |
 | M6 | Polished build for Cody | Not started |
 | M7 | Hosting | Not started |
@@ -66,8 +66,10 @@ There is no sign-up page. The owner's login is created once, from the laptop:
 docker compose -f infra/docker-compose.yml exec api python -m app.cli create-admin you@example.com
 ```
 
-It asks for a password (12+ characters), then shows a QR code. Scan it with an authenticator app.
-Signing in needs email + password + the app's 6-digit code.
+It asks for a password (12+ characters). Signing in needs email + password.
+
+To also require a 6-digit code from an authenticator app, add `--authenticator` to the command.
+It then shows a QR code to scan once.
 
 ### Run the back office
 
@@ -112,6 +114,17 @@ npx expo start
 ```
 
 Scan the QR code with the Expo Go app on an iPhone on the same Wi-Fi.
+
+Run the phone's logic tests (no phone needed): `npm --prefix apps/mobile test`
+
+### Pair a phone with the server on your laptop
+
+Until the server is hosted, the phone can only sync on the same Wi-Fi as the laptop.
+
+1. Find the laptop's Wi-Fi address (`ipconfig`, the IPv4 line), for example `192.168.1.20`.
+2. In the back office, open **Phones** and create a pairing code.
+3. In the app, enter the code and the server address `192.168.1.20:8060`.
+4. The first time, iOS asks to allow local network access. Allow it, then tap Pair again.
 
 ### Build for TestFlight
 

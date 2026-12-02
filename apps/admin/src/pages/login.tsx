@@ -8,6 +8,7 @@ export function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [totp, setTotp] = useState('')
+  const [usesCode, setUsesCode] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -16,7 +17,11 @@ export function Login() {
     setBusy(true)
     setError(null)
     try {
-      const result = await api.post<{ token: string }>('/admin/login', { email, password, totp })
+      const result = await api.post<{ token: string }>('/admin/login', {
+        email,
+        password,
+        ...(usesCode ? { totp } : {}),
+      })
       session.set(result.token)
       navigate('/charters', { replace: true })
     } catch (failure) {
@@ -44,16 +49,24 @@ export function Login() {
           <input className="input mt-1" type="password" autoComplete="current-password" required
             value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
-        <label className="block text-sm font-medium">
-          6-digit code from your authenticator app
-          <input className="input mt-1 text-lg tracking-[0.4em] tabular-nums" inputMode="numeric" autoComplete="one-time-code"
-            pattern="\d{6}" maxLength={6} required value={totp}
-            onChange={(e) => setTotp(e.target.value.replace(/\D/g, ''))} />
-        </label>
+        {usesCode && (
+          <label className="rise block text-sm font-medium">
+            6-digit code from your authenticator app
+            <input className="input mt-1 text-lg tracking-[0.4em] tabular-nums" inputMode="numeric" autoComplete="one-time-code"
+              pattern="\d{6}" maxLength={6} required autoFocus value={totp}
+              onChange={(e) => setTotp(e.target.value.replace(/\D/g, ''))} />
+          </label>
+        )}
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
         <button className="btn btn-primary w-full" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
+        {!usesCode && (
+          <button type="button" className="block w-full text-center text-sm text-slate-500 underline-offset-2 hover:underline"
+            onClick={() => setUsesCode(true)}>
+            I use an authenticator app
+          </button>
+        )}
       </form>
     </div>
   )

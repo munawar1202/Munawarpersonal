@@ -1,8 +1,12 @@
-import Constants from 'expo-constants';
+import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/big-button';
+import { SyncBadge } from '@/components/sync-badge';
+import { clockIn, clockOut, getOpenShift, workedMsToday, type Shift } from '@/core/shifts';
+import { deps, getDb } from '@/platform/database';
+import { dataChanged, useAppState } from '@/state/app-store';
 import { colors } from '@/theme/colors';
 
 function formatDuration(ms: number) {
@@ -13,88 +17,80 @@ function formatDuration(ms: number) {
   return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
+const timeOfDay = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
 export default function HomeScreen() {
-  const [clockedInAt, setClockedInAt] = useState<number | null>(null);
-  const [workedBeforeMs, setWorkedBeforeMs] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
+  const { dataVersion } = useAppState();
+  const [openShift, setOpenShift] = useState<Shift | null>(null);
+  const [workedMs, setWorkedMs] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const onTheClock = openShift !== null;
 
+  // Re-read from the phone's database whenever data changed, and every second while on the clock.
   useEffect(() => {
-    if (clockedInAt === null) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [clockedInAt]);
+    let cancelled = false;
+    async function read() {
+      const db = await getDb();
+      const [open, worked] = await Promise.all([getOpenShift(db), workedMsToday(db, deps.now())]);
+      if (!cancelled) {
+        setOpenShift(open);
+        setWorkedMs(worked);
+      }
+    }
+    void read();
+    const timer = onTheClock ? setInterval(read, 1000) : null;
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [dataVersion, onTheClock]);
 
-  const onTheClock = clockedInAt !== null;
-  const workedMs = workedBeforeMs + (onTheClock ? Math.max(0, now - clockedInAt) : 0);
-
-  function toggleClock() {
-    const pressedAt = Date.now();
-    if (clockedInAt === null) {
-      setNow(pressedAt);
-      setClockedInAt(pressedAt);
-    } else {
-      setWorkedBeforeMs(workedBeforeMs + (pressedAt - clockedInAt));
-      setClockedInAt(null);
+  async function toggleClock() {
+    setBusy(true);
+    try {
+      const db = await getDb();
+      if (openShift) {
+        await clockOut(db, deps);
+        setOpenShift(null);
+      } else {
+        setOpenShift(await clockIn(db, deps));
+      }
+      await dataChanged();
+    } finally {
+      setBusy(false);
     }
   }
 
-  const today = new Date().toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
+  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ padding: 20, gap: 20 }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 20, gap: 20 }}>
       <Text style={{ color: colors.textMuted, fontSize: 20, fontWeight: '600' }}>{today}</Text>
 
-      <View
-        style={{
-          backgroundColor: colors.surface,
-          borderRadius: 24,
-          borderCurve: 'continuous',
-          padding: 24,
-          gap: 4,
-        }}>
+      <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: 'continuous', padding: 24, gap: 4 }}>
         <Text style={{ color: colors.textMuted, fontSize: 18, fontWeight: '600' }}>
-          {onTheClock ? 'On the clock' : 'Off the clock'}
+          {openShift ? `On the clock since ${timeOfDay(openShift.clock_in_at)}` : 'Off the clock'}
         </Text>
-        <Text
-          selectable
-          style={{
-            color: colors.text,
-            fontSize: 56,
-            fontWeight: '800',
-            fontVariant: ['tabular-nums'],
-          }}>
+        <Text selectable style={{ color: colors.text, fontSize: 56, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
           {formatDuration(workedMs)}
         </Text>
         <Text style={{ color: colors.textMuted, fontSize: 18 }}>Hours today</Text>
       </View>
 
       <BigButton
-        label={onTheClock ? 'Clock Out' : 'Clock In'}
-        color={onTheClock ? colors.stop : colors.go}
+        label={openShift ? 'Clock Out' : 'Clock In'}
+        color={openShift ? colors.stop : colors.go}
         onPress={toggleClock}
+        disabled={busy}
       />
 
-      <View
-        style={{
-          backgroundColor: colors.notice,
-          borderRadius: 16,
-          borderCurve: 'continuous',
-          padding: 16,
-        }}>
-        <Text style={{ color: colors.onNotice, fontSize: 16, fontWeight: '600' }}>
-          Preview build. Nothing is saved yet: hours reset when the app closes.
-        </Text>
-      </View>
+      <SyncBadge />
 
-      <Text style={{ color: colors.textMuted, fontSize: 14, textAlign: 'center' }}>
-        Version {Constants.expoConfig?.version ?? '?'}
-      </Text>
+      <Link href="/settings" asChild>
+        <Pressable accessibilityRole="link" hitSlop={12} style={{ alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 24 }}>
+          <Text style={{ color: colors.brand, fontSize: 18, fontWeight: '700' }}>Settings</Text>
+        </Pressable>
+      </Link>
     </ScrollView>
   );
 }
