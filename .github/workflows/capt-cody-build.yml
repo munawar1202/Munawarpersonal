@@ -26,7 +26,8 @@ permissions:
 
 concurrency:
   group: capt-cody-build-${{ github.ref }}
-  cancel-in-progress: true
+  # Only cancel superseded PR builds, never a publish that is half way through.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -40,7 +41,8 @@ jobs:
         run: docker build --build-arg VITE_API_URL=https://api.example.invalid -t capt-cody-admin:verify apps/admin
 
   publish:
-    if: github.event_name != 'pull_request'
+    # main only, also for manual runs: the cluster deploys any new image tag by itself.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
