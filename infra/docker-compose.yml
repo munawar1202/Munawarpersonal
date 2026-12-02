@@ -1,0 +1,65 @@
+# Local development stack: database + API + file storage.
+# Run from the repo root:  docker compose -f infra/docker-compose.yml up --build
+name: capt-cody
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Versity Gateway stands in for S3. Same API, so the app code is identical in both places.
+  # (MinIO was the first choice, but its public images are no longer published.)
+  storage:
+    image: versity/versitygw:v1.11.0
+    # Each top-level folder is a bucket, so this creates ours on first start.
+    entrypoint: ["sh", "-c", "mkdir -p /data/${S3_BUCKET} && exec versitygw posix /data"]
+    environment:
+      ROOT_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
+      ROOT_SECRET_KEY: ${STORAGE_SECRET_KEY}
+    ports:
+      - "127.0.0.1:${STORAGE_PORT}:7070"
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "7070"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ../services/api
+      target: dev
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      S3_ENDPOINT_URL: http://storage:7070
+      S3_BUCKET: ${S3_BUCKET}
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY}
+      AWS_DEFAULT_REGION: us-east-1
+    ports:
+      - "${API_PORT}:8000"
+    volumes:
+      - ../services/api/app:/srv/app
+      - ../services/api/tests:/srv/tests
+    depends_on:
+      db:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  storage-data:

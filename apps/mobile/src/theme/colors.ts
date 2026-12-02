@@ -1,0 +1,13 @@
+// Fixed, not system-adaptive: the app is used in direct sun with wet hands, so every pairing
+// here is chosen for maximum contrast and the app is locked to light mode in app.json.
+export const colors = {
+  background: '#FFFFFF',
+  surface: '#F1F4F6',
+  text: '#0A0A0A',
+  textMuted: '#3F4A54',
+  go: '#0B6B2E',
+  stop: '#A61B1B',
+  onAction: '#FFFFFF',
+  notice: '#FFF3C4',
+  onNotice: '#3D2F00',
+} as const;

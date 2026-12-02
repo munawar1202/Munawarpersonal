@@ -1,0 +1,35 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repository.
+
+## What this is
+
+A personal site at the top level (`index.html`, `images/`) plus the Capt Cody charter app
+(`apps/`, `services/`, `infra/`, `docs/`). See `README.md` for the layout, status and commands.
+
+## This repo is public
+
+- Never commit secrets, `.env` files, or real customer data (names, phones, signatures, receipts, exports).
+- Never commit real hosting details: cloud account IDs, internal addresses, hostnames, cluster manifests.
+  Those go in the owner's private infrastructure repo. Only generic templates with placeholders belong here.
+
+## How the owner works
+
+The owner is not a developer but understands technology at a product level.
+
+- Explain decisions in plain English. Ask before any major or hard-to-reverse choice.
+- Work in milestones. Show a short plan and wait for an OK before writing code for the next one.
+- End every milestone with a "how to test it" checklist that works on an iPhone via TestFlight.
+- Keep `README.md` and `docs/DECISIONS.md` current (one line per decision, with the reason).
+- Small, reviewable PRs.
+- Build Phase 1 only; later phases (booking-site imports, receipts by email) are designed for, not built.
+- Never write legal text (the waiver wording comes from the owner).
+
+## Technical notes
+
+- Mobile: read `apps/mobile/AGENTS.md` first. Run `npx tsc --noEmit` and `npx expo-doctor` before calling work done.
+  `npx expo export --platform ios` proves the app bundles; `--platform web` gives a quick browser preview.
+- The dev laptop defaults to Node 14. Use Node 20+ for anything under `apps/` (an nvm-managed Node 24 is installed);
+  do not switch the machine-wide default, other projects depend on it.
+- API tests run inside the container: `docker compose -f infra/docker-compose.yml exec api python -m pytest -q`.
+- Offline-first is the core requirement: client-generated UUIDs, outbox queue, idempotent upserts, soft deletes.
