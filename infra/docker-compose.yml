@@ -29,7 +29,7 @@ services:
       ROOT_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
       ROOT_SECRET_KEY: ${STORAGE_SECRET_KEY}
     ports:
-      - "127.0.0.1:${STORAGE_PORT}:7070"
+      - "${STORAGE_BIND:-127.0.0.1}:${STORAGE_PORT}:7070"
     volumes:
       - storage-data:/data
     healthcheck:

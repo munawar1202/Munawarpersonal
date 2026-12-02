@@ -310,3 +310,20 @@ def test_expenses_and_balance_payments_can_still_be_added_after_sign_off(client,
     result = push(client, device_headers, expenses=[fuel], payments=[balance])
 
     assert result["rejected"] == []
+
+
+def test_a_charter_keeps_its_agreed_trip_price(client, device_headers):
+    priced = a_charter(price_cents=65000)
+    unpriced = a_charter()
+
+    push(client, device_headers, charters=[priced, unpriced])
+    pulled = {c["id"]: c["price_cents"] for c in pull(client, device_headers)["changes"]["charters"]}
+
+    assert pulled == {priced["id"]: 65000, unpriced["id"]: None}
+
+
+def test_a_negative_trip_price_is_refused(client, device_headers):
+    result = push(client, device_headers, charters=[a_charter(price_cents=-1)])
+
+    assert result["applied"] == {}
+    assert len(result["rejected"]) == 1

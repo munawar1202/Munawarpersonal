@@ -19,7 +19,7 @@ export const SYNCED_TABLES: Record<string, { columns: Record<string, ColumnType>
   charters: {
     columns: {
       ...BASE, customer_id: 'text', scheduled_start: 'time', scheduled_end: 'time', actual_start: 'time',
-      actual_end: 'time', trip_type: 'text', party_size: 'int', status: 'text', source: 'text',
+      actual_end: 'time', trip_type: 'text', party_size: 'int', price_cents: 'int', status: 'text', source: 'text',
       external_id: 'text', external_payload: 'json', notes: 'text', locked_at: 'time',
     },
   },
@@ -46,9 +46,13 @@ export const SYNCED_TABLES: Record<string, { columns: Record<string, ColumnType>
 
 const SQL_TYPE: Record<ColumnType, string> = { text: 'TEXT', time: 'TEXT', json: 'TEXT', int: 'INTEGER', bool: 'INTEGER', real: 'REAL' };
 
+/** Columns added after the first build shipped. The first migration must not create them; a later one adds them. */
+const ADDED_LATER: Record<string, string[]> = { charters: ['price_cents'] };
+
 function createTable(name: string): string {
   const { columns, serverOnly = {} } = SYNCED_TABLES[name];
-  const definitions = Object.entries({ ...columns, ...serverOnly }).map(
+  const original = Object.entries({ ...columns, ...serverOnly }).filter(([column]) => !ADDED_LATER[name]?.includes(column));
+  const definitions = original.map(
     ([column, type]) => `${column} ${SQL_TYPE[type]}${column === 'id' ? ' PRIMARY KEY NOT NULL' : ''}`,
   );
   return `CREATE TABLE ${name} (${definitions.join(', ')});`;
@@ -70,11 +74,20 @@ const MIGRATIONS: string[] = [
     'CREATE TABLE meta (key TEXT PRIMARY KEY NOT NULL, value TEXT);',
     'CREATE INDEX shifts_clock_in ON shifts (clock_in_at);',
   ].join('\n'),
+  [
+    'ALTER TABLE charters ADD COLUMN price_cents INTEGER;',
+    'CREATE INDEX charters_scheduled_start ON charters (scheduled_start);',
+    'CREATE INDEX payments_charter ON payments (charter_id);',
+    'CREATE INDEX engine_readings_charter ON engine_readings (charter_id);',
+    'CREATE INDEX expenses_spent_at ON expenses (spent_at);',
+    'CREATE INDEX signoffs_charter ON signoffs (charter_id);',
+  ].join('\n'),
 ];
 
-export async function migrate(db: SqlDb): Promise<void> {
+/** `upTo` exists so a test can build the database of an older app version and then upgrade it. */
+export async function migrate(db: SqlDb, upTo = MIGRATIONS.length): Promise<void> {
   const current = (await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0;
-  for (let version = current; version < MIGRATIONS.length; version++) {
+  for (let version = current; version < upTo; version++) {
     await db.transaction(async (tx) => {
       await tx.exec(MIGRATIONS[version]);
       await tx.exec(`PRAGMA user_version = ${version + 1}`);

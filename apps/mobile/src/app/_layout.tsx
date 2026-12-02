@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router/stack';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { LockScreen } from '@/screens/lock-screen';
 import { PairingScreen } from '@/screens/pairing-screen';
@@ -9,27 +9,52 @@ import { colors } from '@/theme/colors';
 
 export default function RootLayout() {
   const { phase } = useAppState();
+  const locked = phase === 'locked';
 
   useEffect(() => {
     void start();
   }, []);
 
-  // Pairing and the lock sit in front of everything: no route can be reached around them.
+  useEffect(() => {
+    if (locked) Keyboard.dismiss();
+  }, [locked]);
+
   if (phase === 'loading') return <View style={{ flex: 1, backgroundColor: colors.brand }} />;
   if (phase === 'unpaired') return <PairingScreen />;
-  if (phase === 'locked') return <LockScreen />;
 
+  // The lock covers the screens instead of replacing them, so a half-filled form or a customer
+  // sign-off in progress is still there after unlocking. Nothing underneath can be seen or touched.
   return (
-    <Stack
-      screenOptions={{
-        headerLargeTitle: true,
-        headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.text,
-        contentStyle: { backgroundColor: colors.background },
-      }}>
-      <Stack.Screen name="index" options={{ title: 'Capt Cody' }} />
-      <Stack.Screen name="settings" options={{ title: 'Settings', headerLargeTitle: false }} />
-    </Stack>
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }} pointerEvents={locked ? 'none' : 'auto'} accessibilityElementsHidden={locked} importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}>
+        <Stack
+          screenOptions={{
+            headerShadowVisible: false,
+            headerStyle: { backgroundColor: colors.background },
+            headerTintColor: colors.text,
+            headerBackButtonDisplayMode: 'minimal',
+            contentStyle: { backgroundColor: colors.background },
+          }}>
+          <Stack.Screen name="index" options={{ title: 'Capt Cody', headerLargeTitle: true }} />
+          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="calendar" options={{ title: 'Calendar' }} />
+          <Stack.Screen name="expenses" options={{ title: 'Expenses' }} />
+          <Stack.Screen name="expense/new" options={{ title: 'Add Expense' }} />
+          <Stack.Screen name="charter/new" options={{ title: 'New Charter' }} />
+          <Stack.Screen name="charter/[id]/index" options={{ title: 'Charter' }} />
+          <Stack.Screen name="charter/[id]/edit" options={{ title: 'Edit Charter' }} />
+          <Stack.Screen name="charter/[id]/start" options={{ title: 'Start Charter' }} />
+          <Stack.Screen name="charter/[id]/payment" options={{ title: 'Add Payment' }} />
+          <Stack.Screen name="charter/[id]/end" options={{ title: 'End Charter' }} />
+          {/* Customer Mode: no header, no swipe back. The only way out asks for Face ID or the passcode. */}
+          <Stack.Screen name="charter/[id]/signoff" options={{ headerShown: false, gestureEnabled: false }} />
+        </Stack>
+      </View>
+      {locked && (
+        <View style={StyleSheet.absoluteFill}>
+          <LockScreen />
+        </View>
+      )}
+    </View>
   );
 }

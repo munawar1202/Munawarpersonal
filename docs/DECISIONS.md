@@ -55,8 +55,25 @@ One line per decision, with the reason. Newest at the bottom.
 | 2026-11-30 | The server address is typed once at pairing. Plain (unencrypted) connections are allowed only to addresses on the local network. | There is no hosted server yet; testing happens over the laptop's Wi-Fi. The hosted server will use an encrypted address. |
 | 2026-11-30 | The phone's logic is tested by running its real database statements on a desktop SQLite, plus one test against a real running server. | Proves the sync rules without needing a phone for every change. |
 | 2026-11-30 | Back office sign-in is email + password. The authenticator-app code is now optional and off by default (replaces the 2026-11-23 choice). | Owner's call: two people use it, keep it simple. It can be switched on per login when the login is created. |
+| 2026-12-01 | Owner asked for all remaining app features to be built in one go, so M4 ships as one TestFlight build instead of three. | Owner's call. |
+| 2026-12-01 | A charter can carry an agreed trip price. Revenue in reports is still only what was actually paid. | Lets the phone show "still owed" without changing what the reports mean. |
+| 2026-12-01 | Typing a customer's name reuses their existing record when the name matches and the phone numbers do not disagree. | Repeat customers stay one person without Cody having to search. |
+| 2026-12-01 | A trip can start without the hour-meter photo, and can be finished without the customer's sign-off. Both show a clear warning. | A dead camera or a customer in a hurry must never stop Cody working. A trip finished without sign-off stays unlocked so it can be collected later. |
+| 2026-12-01 | An end reading lower than the start reading is refused. | Catches a mistyped hour meter before it reaches the reports. |
+| 2026-12-01 | Date and time are picked with the app's own big buttons, not the small iPhone wheels. Times are offered every half hour, 4 am to 9 pm. | Wet hands, bright sun. |
+| 2026-12-01 | Photos are shrunk to 1600 pixels wide before saving, and stay on the phone after upload. | Small enough to upload on weak signal; still viewable on the boat with no signal. |
+| 2026-12-01 | The finger signature is stored as a small drawing file built only from the strokes. | Tiny, sharp at any size, and nothing typed by a person can end up inside it. |
+| 2026-12-01 | If the signature picture cannot be saved, the rating, tip and lock are still saved. | A customer must never be stuck on the sign-off screen. |
+| 2026-12-01 | The Google review prompt is a QR code for the customer's own phone, shown only after a 5-star rating and only once the owner has set the link. | The customer should not sign in to Google on Cody's phone. |
+| 2026-12-01 | Customer Mode has no back button or swipe. Leaving it, before or after signing, needs Face ID or the passcode. | Decided on 2026-11-23; this is how it was built. |
+| 2026-12-01 | The lock screen now covers the app instead of restarting it. | A half-filled form or a sign-off in progress is still there after unlocking. |
+| 2026-12-01 | The back office has a Settings page for the phone's lists, the engine count, the Google review link and the waiver. | The owner can change them without a developer; phones pick changes up on their next sync. The waiver wording is typed by the owner, never by the developer. |
+| 2026-12-01 | File storage on the dev laptop answers only the laptop itself unless switched on for the Wi-Fi in `infra/.env`. | Safe by default; phone photo uploads need it on while testing. |
 
 ## Known limits (accepted for now)
+
+- The phone keeps every photo it has taken. Fine for a season; add a clean-up of old, uploaded photos later.
+- Not built yet: editing a past clock in/out, and editing an expense (remove and re-add instead).
 
 - The change counter assumes writes are not heavily concurrent. Fine for one phone; revisit before adding many devices.
 - The pairing endpoint has no limit on wrong guesses yet. A code is 8 random characters and expires in 15 minutes; add a limit when hosting is set up.

@@ -51,6 +51,12 @@ export function CharterDetail() {
             {[customer.phone, customer.email].filter(Boolean).join(' · ')}
           </p>
         )}
+        {charter.price_cents !== null && (
+          <p className="mt-1 text-sm text-slate-600">
+            Trip price {money(charter.price_cents)} · Still owed{' '}
+            {money(Math.max(0, charter.price_cents - summary.revenue_cents))}
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

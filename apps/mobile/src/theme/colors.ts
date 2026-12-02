@@ -16,4 +16,5 @@ export const colors = {
   onDanger: '#7A1010',
   good: '#DDF3E4',
   onGood: '#0B4A22',
+  star: '#D49B00',
 } as const;

@@ -20,3 +20,52 @@ export const SECURE_KEY_LOCK_DISABLED = 'capt-cody.lock-disabled';
 
 export const DEFAULT_DEVICE_NAME = "Cody's iPhone";
 export const HTTP_UNAUTHORIZED = 401;
+
+/** Used until the first sync brings the real settings from the back office. Mirrors the server's defaults. */
+export const DEFAULT_SETTINGS = {
+  engines: 1 as 1 | 2,
+  trip_types: ['inshore', 'offshore', 'sunset'],
+  expense_categories: ['fuel', 'bait', 'ice', 'tackle', 'maintenance', 'dock fees', 'other'],
+  payment_methods: ['cash', 'card', 'Venmo', 'Zelle', 'check', 'paid online via Wix', 'other'],
+  waiver_enabled: false,
+  waiver_text: '',
+  waiver_version: 0,
+  google_review_url: '',
+  time_zone: 'America/New_York',
+};
+
+export const CHARTER_STATUS = {
+  scheduled: 'scheduled',
+  inProgress: 'in_progress',
+  completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+export const CHARTER_SOURCE_MANUAL = 'manual';
+
+export const PAYMENT_KIND = { deposit: 'deposit', balance: 'balance', tip: 'tip' } as const;
+export const READING_PHASE = { start: 'start', end: 'end' } as const;
+export const SIGNOFF_KIND = { waiver: 'waiver', completion: 'completion' } as const;
+export const MEDIA_KIND = { enginePhoto: 'engine_photo', receipt: 'receipt', signature: 'signature' } as const;
+export const UPLOAD_STATUS = { pending: 'pending', uploaded: 'uploaded', missing: 'missing' } as const;
+
+/** The server refuses amounts above this (services/api/app/schemas.py). */
+export const MAX_AMOUNT_CENTS = 100_000_000;
+export const MAX_ENGINE_HOURS = 999_999;
+export const MAX_PARTY_SIZE = 500;
+export const CUSTOMER_SUGGESTIONS = 4;
+export const TOP_RATING = 5;
+/** How far back the phone's expense list goes. The back office has the full history. */
+export const EXPENSE_LIST_DAYS = 30;
+
+export const PHOTO_MAX_WIDTH = 1600;
+export const PHOTO_JPEG_QUALITY = 0.6;
+export const PHOTO_CONTENT_TYPE = 'image/jpeg';
+export const SIGNATURE_CONTENT_TYPE = 'image/svg+xml';
+export const MEDIA_FOLDER = 'media';
+
+/** Times offered when scheduling a charter: every half hour from 4 am to 9 pm. */
+export const SCHEDULE_FIRST_MINUTE = 4 * 60;
+export const SCHEDULE_LAST_MINUTE = 21 * 60;
+export const SCHEDULE_STEP_MINUTES = 30;
+export const DEFAULT_START_MINUTE = 7 * 60;
+export const TIP_PRESETS_CENTS = [0, 2000, 5000, 10000];

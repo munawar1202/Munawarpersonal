@@ -61,6 +61,8 @@ class Charter(Synced, Base):
     actual_end: Mapped[datetime | None] = mapped_column(Timestamp)
     trip_type: Mapped[str] = mapped_column(String(100), default="")
     party_size: Mapped[int | None] = mapped_column(Integer)
+    # What was agreed for the trip, so the phone can show what is still owed. Not revenue: that is payments.
+    price_cents: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(20))
     source: Mapped[str] = mapped_column(String(50), default="manual")
     external_id: Mapped[str | None] = mapped_column(String(200))

@@ -7,6 +7,7 @@ import { Expenses } from './pages/expenses'
 import { Hours } from './pages/hours'
 import { Login } from './pages/login'
 import { Pnl } from './pages/pnl'
+import { Settings } from './pages/settings'
 
 const NAV = [
   { to: '/charters', label: 'Charters' },
@@ -14,6 +15,7 @@ const NAV = [
   { to: '/expenses', label: 'Expenses' },
   { to: '/pnl', label: 'Profit & loss' },
   { to: '/devices', label: 'Phones' },
+  { to: '/settings', label: 'Settings' },
 ]
 
 function Shell() {
@@ -65,6 +67,7 @@ export default function App() {
           <Route path="/expenses" element={<Expenses />} />
           <Route path="/pnl" element={<Pnl />} />
           <Route path="/devices" element={<Devices />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<Navigate to="/charters" replace />} />
       </Routes>

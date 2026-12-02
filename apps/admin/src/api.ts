@@ -59,6 +59,7 @@ export const api = {
     const response = await request(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined })
     return response.status === 204 ? (undefined as T) : response.json()
   },
+  put: async <T>(path: string, body: unknown): Promise<T> => (await request(path, { method: 'PUT', body: JSON.stringify(body) })).json(),
   /** Fetches a CSV with the session attached, then hands it to the browser as a download. */
   download: async (path: string, params?: Params) => {
     const response = await request(path, {}, params)

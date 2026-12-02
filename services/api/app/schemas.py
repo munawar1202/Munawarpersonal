@@ -43,6 +43,7 @@ class CharterIn(SyncedIn):
     actual_end: AwareDatetime | None = None
     trip_type: Label = ""
     party_size: Annotated[int, Field(ge=1, le=500)] | None = None
+    price_cents: Cents | None = None
     status: Literal["scheduled", "in_progress", "completed", "cancelled"]
     source: Annotated[str, StringConstraints(max_length=50)] = "manual"
     external_id: Annotated[str, StringConstraints(max_length=200)] | None = None

@@ -39,6 +39,12 @@ The owner is not a developer but understands technology at a product level.
   `npm --prefix apps/mobile test` (vitest + Node's SQLite). Expo-specific code goes in `src/platform` and `src/state`.
   Fixed values go in `src/core/constants.ts`, user-facing status/error text in `src/core/messages.ts`.
   When a synced table changes on the server, update `SYNCED_TABLES` in `src/core/schema.ts` and add a migration there.
+- Phone screens can be clicked through in a browser: `npx expo start --web --port 8063` from `apps/mobile` (see README).
+  The `*.web.ts` files in `src/platform` and `metro.config.js` exist only for that preview: it pretends to be paired,
+  cannot sync and has no camera. Camera, Face ID and finger drawing still need a real iPhone.
+- To run the phone's sync code against the real local server: create a pairing code, then
+  `E2E_API_URL=http://localhost:8060 E2E_PAIRING_CODE=XXXX-XXXX npx vitest run tests/real-server` in `apps/mobile`.
+  Revoke the "Automated check phone" device afterwards.
 - API tests run inside the container: `docker compose -f infra/docker-compose.yml exec api python -m pytest -q`.
 - Offline-first is the core requirement: client-generated UUIDs, outbox queue, idempotent upserts, soft deletes.
 - Sync contract lives in `services/api/app/sync.py` (rules) and `services/api/tests/test_sync.py` (behavior).

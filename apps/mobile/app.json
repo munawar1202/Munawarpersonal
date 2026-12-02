@@ -41,6 +41,14 @@
         {
           "faceIDPermission": "Capt Cody uses Face ID so only you can open the app and its customer data."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Capt Cody uses the camera to photograph the engine hour meter and receipts.",
+          "photosPermission": "Capt Cody only uses the camera. It does not read your photo library.",
+          "microphonePermission": "Capt Cody does not record sound. This is only asked if the camera is switched to video."
+        }
       ]
     ],
     "experiments": {

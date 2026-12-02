@@ -19,9 +19,9 @@ It works without signal. Everything saves on the phone first and syncs when back
 |---|---|---|
 | M1 | Repo layout, local dev stack, first app build | Done; first build uploaded to TestFlight on 2026-11-30 |
 | M2 | Server and database: pairing, sync, photo upload, back office login | Built |
-| M5 | Back office: charters, hours, expenses, P&L, CSV export, phone pairing | Built; 101 automated server tests pass, screens checked in a browser |
-| M3 | Phone offline core: pairing, Face ID lock, clock in/out saved on the phone, sync | Built; logic tested (28 tests + a real-server check); not yet confirmed on a real iPhone |
-| M4 | Phone: calendar, charter flow, expenses, Customer Mode | Not started |
+| M5 | Back office: charters, hours, expenses, P&L, CSV export, phone pairing, settings | Built; 103 automated server tests pass, screens checked in a browser |
+| M3 | Phone offline core: pairing, Face ID lock, clock in/out saved on the phone, sync | Done; pairing, clock in/out and sync confirmed on a real iPhone on 2026-12-01 |
+| M4 | Phone: calendar, charters, payments, engine-hour photos, expenses with receipts, Customer Mode sign-off | Built; logic tested (68 tests + a whole trip against a real server, photos included); every screen clicked through in a browser preview. Uploaded to TestFlight as 1.0.0 (6) on 2026-12-01. Camera, finger signature and the Face ID exit from Customer Mode are not yet confirmed on a real iPhone |
 | M6 | Polished build for Cody | Not started |
 | M7 | Hosting | Not started |
 
@@ -31,7 +31,7 @@ Decisions and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ```
 apps/mobile     iPhone app (Expo, React Native, TypeScript)
-apps/admin      back office (arrives in M5)
+apps/admin      back office (React, Vite)
 services/api    server (Python, FastAPI, PostgreSQL)
 infra/          local dev stack and settings templates
 docs/           decisions
@@ -117,6 +117,17 @@ Scan the QR code with the Expo Go app on an iPhone on the same Wi-Fi.
 
 Run the phone's logic tests (no phone needed): `npm --prefix apps/mobile test`
 
+### Look at the phone screens in a browser
+
+```
+cd apps/mobile
+npx expo start --web --port 8063
+```
+
+Open http://localhost:8063 and set the browser to a phone-sized window. This is for checking screens
+and flows only: it pretends to be paired, saves to the browser instead of a phone, cannot sync
+(the server only answers the back office's address) and has no camera.
+
 ### Pair a phone with the server on your laptop
 
 Until the server is hosted, the phone can only sync on the same Wi-Fi as the laptop.
@@ -125,6 +136,10 @@ Until the server is hosted, the phone can only sync on the same Wi-Fi as the lap
 2. In the back office, open **Phones** and create a pairing code.
 3. In the app, enter the code and the server address `192.168.1.20:8060`.
 4. The first time, iOS asks to allow local network access. Allow it, then tap Pair again.
+
+Photos need one more setting, because the phone uploads them straight to file storage. In `infra/.env` set
+`STORAGE_BIND=0.0.0.0` and `STORAGE_PUBLIC_URL=http://<laptop address>:9060`, then run the
+`docker compose ... up -d` command again. If the laptop's address changes (another Wi-Fi), update it there too.
 
 ### Build for TestFlight
 

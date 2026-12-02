@@ -6,10 +6,12 @@ import { AppState } from 'react-native';
 import { ApiError, createApi, normalizeServerUrl, pairDevice } from '@/core/api';
 import { META_LAST_SYNCED_AT, RELOCK_AFTER_MS, SYNC_INTERVAL_MS } from '@/core/constants';
 import { MESSAGES } from '@/core/messages';
+import { pendingUploadCount, uploadPending } from '@/core/media';
 import { getMeta } from '@/core/meta';
 import { failedCount, pendingCount } from '@/core/outbox';
 import { syncOnce } from '@/core/sync';
 import { getDb } from '@/platform/database';
+import { mediaFiles } from '@/platform/photos';
 import { isLockDisabled, loadPairing, savePairing, setLockDisabled, type Pairing } from '@/platform/secure';
 
 export type AppStatus = {
@@ -54,22 +56,40 @@ export function useAppState(): AppStatus {
 
 async function refreshCounts() {
   const db = await getDb();
-  const [pending, failed, lastSyncedAt] = await Promise.all([pendingCount(db), failedCount(db), getMeta(db, META_LAST_SYNCED_AT)]);
-  set({ sync: { ...state.sync, pending, failed, lastSyncedAt } });
+  const [records, photos, failed, lastSyncedAt] = await Promise.all([
+    pendingCount(db),
+    pendingUploadCount(db),
+    failedCount(db),
+    getMeta(db, META_LAST_SYNCED_AT),
+  ]);
+  // A photo whose file has not reached the server is "waiting to sync" just like a record.
+  set({ sync: { ...state.sync, pending: records + photos, failed, lastSyncedAt } });
 }
 
 let syncInFlight: Promise<void> | null = null;
+let syncAgain = false;
 
-/** Safe to call as often as you like: calls made while a sync is running share that run. */
+/**
+ * Safe to call as often as you like: calls made while a sync is running share that run,
+ * and one more run follows it so a change saved in the meantime is not left waiting.
+ */
 export function syncNow(): Promise<void> {
   if (!state.pairing || state.lockedOut) return Promise.resolve();
+  if (syncInFlight) {
+    syncAgain = true;
+    return syncInFlight;
+  }
   const { serverUrl, token } = state.pairing;
-  syncInFlight ??= (async () => {
+  syncInFlight = (async () => {
     set({ sync: { ...state.sync, syncing: true } });
     let error: string | null = null;
     let pulled = 0;
     try {
-      pulled = (await syncOnce(await getDb(), createApi(serverUrl, token))).pulled;
+      const db = await getDb();
+      const api = createApi(serverUrl, token);
+      pulled = (await syncOnce(db, api)).pulled;
+      // Records first, then the photo files they describe.
+      await uploadPending(db, api, mediaFiles);
     } catch (failure) {
       if (failure instanceof ApiError && failure.lockedOut) set({ lockedOut: true });
       error = failure instanceof ApiError ? failure.message : MESSAGES.genericFailure;
@@ -78,6 +98,10 @@ export function syncNow(): Promise<void> {
     }
     set({ sync: { ...state.sync, syncing: false, error }, dataVersion: state.dataVersion + (pulled > 0 ? 1 : 0) });
     await refreshCounts();
+    if (syncAgain) {
+      syncAgain = false;
+      void syncNow();
+    }
   })();
   return syncInFlight;
 }
@@ -105,6 +129,15 @@ export async function unlock(): Promise<boolean> {
     void syncNow();
   }
   return result.success;
+}
+
+/**
+ * Asks for Face ID or the passcode, for things only the captain may do, like leaving
+ * Customer Mode. A phone with neither set up has nothing to ask with, so it lets through.
+ */
+export async function confirmOwner(prompt: string): Promise<boolean> {
+  if (!state.canLock) return true;
+  return (await LocalAuthentication.authenticateAsync({ promptMessage: prompt })).success;
 }
 
 /** Turning the lock off needs proof it is really the phone's owner asking. */

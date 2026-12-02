@@ -6,7 +6,7 @@ import { migrate } from '@/core/schema';
 import type { Deps } from '@/core/deps';
 
 /** The phone uses expo-sqlite; tests run the very same SQL on Node's built-in SQLite. */
-function nodeDriver(path: string): SqlDriver & { close(): void } {
+export function nodeDriver(path: string): SqlDriver & { close(): void } {
   const database = new DatabaseSync(path);
   return {
     exec: async (sql) => database.exec(sql),

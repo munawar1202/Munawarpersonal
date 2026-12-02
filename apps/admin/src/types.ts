@@ -49,6 +49,7 @@ export type CharterDetail = {
     actual_end: string | null
     trip_type: string
     party_size: number | null
+    price_cents: number | null
     status: string
     source: string
     notes: string
@@ -78,3 +79,15 @@ export type ExpensesReport = {
 export type PnlReport = { year: number; months: (Money & { month: string })[]; totals: Money }
 
 export type Device = { id: string; name: string; paired_at: string; last_seen_at: string | null; revoked_at: string | null }
+
+export type AppSettings = {
+  engines: 1 | 2
+  trip_types: string[]
+  expense_categories: string[]
+  payment_methods: string[]
+  waiver_enabled: boolean
+  waiver_text: string
+  waiver_version: number
+  google_review_url: string
+  time_zone: string
+}
