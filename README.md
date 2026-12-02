@@ -17,9 +17,9 @@ It works without signal. Everything saves on the phone first and syncs when back
 
 | Milestone | What | State |
 |---|---|---|
-| M1 | Repo layout, local dev stack, first app build | Built and checked locally; TestFlight upload waiting on an Apple key |
-| M2 | Server and database: pairing, sync, photo upload, back office login | Built; 75 automated tests pass |
-| M5 | Back office reports (moved up: testable in a browser) | Next |
+| M1 | Repo layout, local dev stack, first app build | Done; first build uploaded to TestFlight on 2026-11-30 |
+| M2 | Server and database: pairing, sync, photo upload, back office login | Built |
+| M5 | Back office: charters, hours, expenses, P&L, CSV export, phone pairing | Built; 98 automated server tests pass, screens checked in a browser |
 | M3 | Phone offline core: pairing, Face ID, clock in/out, sync queue | Not started |
 | M4 | Phone: calendar, charter flow, expenses, Customer Mode | Not started |
 | M6 | Polished build for Cody | Not started |
@@ -69,6 +69,26 @@ docker compose -f infra/docker-compose.yml exec api python -m app.cli create-adm
 It asks for a password (12+ characters), then shows a QR code. Scan it with an authenticator app.
 Signing in needs email + password + the app's 6-digit code.
 
+### Run the back office
+
+Needs Node 20 or newer, and the server above running.
+
+```
+npm --prefix apps/admin install
+npm --prefix apps/admin run dev
+```
+
+Open http://localhost:8062 and sign in with the login you created.
+
+To see it with made-up data (customers are named "Sample Customer ..."), and to remove that data again:
+
+```
+docker compose -f infra/docker-compose.yml exec api python -m app.cli load-sample-data
+docker compose -f infra/docker-compose.yml exec api python -m app.cli clear-sample-data
+```
+
+Removing sample data never touches real data.
+
 ### How the server works, in short
 
 - **Pairing:** the back office creates a one-time code (valid 15 minutes). The phone trades it for a
@@ -95,13 +115,34 @@ Scan the QR code with the Expo Go app on an iPhone on the same Wi-Fi.
 
 ### Build for TestFlight
 
-Builds run in Expo's cloud (no Mac needed):
+Builds run in Expo's cloud (no Mac needed) and are signed with an App Store Connect team key
+(App Store Connect > Users and Access > Integrations > Team Keys, Admin access).
+Keep the downloaded `.p8` file outside this repo and point the build tool at it:
 
 ```
+$env:EXPO_ASC_API_KEY_PATH = "<path to AuthKey_XXXXXXXXXX.p8>"
+$env:EXPO_ASC_KEY_ID = "<key id>"
+$env:EXPO_ASC_ISSUER_ID = "<issuer id>"
+$env:EXPO_APPLE_TEAM_ID = "<team id>"
+$env:EXPO_APPLE_TEAM_TYPE = "COMPANY_OR_ORGANIZATION"
+
 cd apps/mobile
 npx eas-cli@latest login
-npx eas-cli@latest init
-npx eas-cli@latest build -p ios --profile production --submit
+npx eas-cli@latest build -p ios --profile production
+npx eas-cli@latest submit -p ios --latest --profile production --non-interactive
+```
+
+The very first build must run without `--non-interactive`: it asks to create the signing
+certificate and provisioning profile (answer yes to both). Later builds can run hands-off.
+
+The upload step reads the key only from `apps/mobile/eas.json`, not from the environment.
+For each upload, add these three lines next to `ascAppId`, run the upload, then remove them again.
+They must never be committed:
+
+```
+"ascApiKeyPath": "<path to AuthKey_XXXXXXXXXX.p8>",
+"ascApiKeyId": "<key id>",
+"ascApiKeyIssuerId": "<issuer id>"
 ```
 
 ### Rules for this repo

@@ -1,18 +1,32 @@
 import logging
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from . import storage
+from .config import settings
 from .db import engine
-from .routers import admin, devices
+from .routers import admin, devices, reports
 
 log = logging.getLogger("capt_cody.api")
 
 app = FastAPI(title="Capt Cody API")
 app.include_router(devices.router)
 app.include_router(admin.router)
+app.include_router(reports.router)
+
+# The back office is a separate web page, so the browser needs permission to call this server from it.
+# Only the listed addresses get it; sessions travel in a header, never in cookies.
+if settings.cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[origin.strip() for origin in settings.cors_origins.split(",")],
+        allow_methods=["GET", "POST", "PUT"],
+        allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["Content-Disposition"],
+    )
 
 
 def ping_database() -> None:

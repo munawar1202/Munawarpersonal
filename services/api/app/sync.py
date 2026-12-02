@@ -118,7 +118,7 @@ def push(db: Session, device: models.Device, changes: dict[str, list[dict[str, A
     return {"applied": applied, "unchanged": unchanged, "rejected": rejected}
 
 
-def _as_dict(row: Any) -> dict[str, Any]:
+def as_dict(row: Any) -> dict[str, Any]:
     columns = (c.key for c in inspect(type(row)).column_attrs)
     return {key: getattr(row, key) for key in columns if key not in _HIDDEN_COLUMNS}
 
@@ -135,7 +135,7 @@ def pull(db: Session, cursor: int, limit: int) -> dict[str, Any]:
     page = found[:limit]
     changes: dict[str, list[dict[str, Any]]] = {}
     for _, table, row in page:
-        changes.setdefault(table, []).append(_as_dict(row))
+        changes.setdefault(table, []).append(as_dict(row))
     return jsonable_encoder(
         {
             "changes": changes,

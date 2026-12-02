@@ -37,6 +37,15 @@ One line per decision, with the reason. Newest at the bottom.
 | 2026-11-23 | Back office login locks for 15 minutes after 5 wrong tries; an authenticator code works once; sessions last 12 hours. | Customer data sits behind this login. |
 | 2026-11-23 | The owner's login is created by a command on the laptop/server. There is no sign-up or password-reset page. | One user. Fewer pages means fewer ways in. |
 | 2026-11-23 | Pairing codes: 8 characters, one use, valid 15 minutes. | Easy to type on a phone; useless if seen later. |
+| 2026-11-23 | The back office keeps you signed in for the current browser tab only. Closing the tab signs you out. | Nothing lingers on a shared or borrowed computer. |
+| 2026-11-23 | The server answers browser calls only from the back office's own address. | Another website open in the same browser cannot read the data. |
+| 2026-11-23 | Net = revenue + tips - expenses. Money counts in the month it was received or spent, in Eastern time. General business expenses are included in P&L but not in any single trip. | Matches how the owner described a trip summary; keeps monthly totals simple to check against a bank statement. |
+| 2026-11-23 | Exported spreadsheets neutralize any cell that starts like a formula. | Customer-typed text (a vendor name, a note) must not run as a formula when the file is opened. |
+| 2026-11-23 | Sample data is made up, labeled, and removable with one command. No default login is ever shipped. | Lets the screens be reviewed without real customers, and leaves no back door. |
+| 2026-11-23 | Reports are calculated in server code rather than in the database. | One captain's data is small; plain code is easier to test and change. Revisit if it ever gets slow. |
+| 2026-11-30 | App ID `com.captcody.charters` is now registered with Apple and permanent. | First build was made on 2026-11-30. |
+| 2026-11-30 | The app is called "Capt Cody Manage" in App Store Connect and TestFlight; the name under the icon on the phone stays "Capt Cody". | Owner's choice of store name. |
+| 2026-11-30 | Builds are signed and uploaded with an App Store Connect team key file, not an Apple password. The key file lives outside this repo and is passed to the build tool through environment variables. | Apple rejected password sign-in from the build tool; a key also means no password is ever typed into a terminal. A public repo must never contain the key or its IDs. |
 
 ## Known limits (accepted for now)
 

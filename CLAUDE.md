@@ -31,6 +31,10 @@ The owner is not a developer but understands technology at a product level.
   `npx expo export --platform ios` proves the app bundles; `--platform web` gives a quick browser preview.
 - The dev laptop defaults to Node 14. Use Node 20+ for anything under `apps/` (an nvm-managed Node 24 is installed);
   do not switch the machine-wide default, other projects depend on it.
+- TestFlight: signing uses an App Store Connect team key kept outside the repo (see README, "Build for TestFlight").
+  `eas submit --non-interactive` only reads the key from `eas.json` (`ascApiKeyPath`, `ascApiKeyId`, `ascApiKeyIssuerId`):
+  add them for the upload, remove them straight after, and check `git diff` before any commit.
+  `npx eas-cli@latest` can take 10+ minutes to start on the dev laptop; running the cached copy with `node <npx cache>/eas-cli/bin/run` is instant.
 - API tests run inside the container: `docker compose -f infra/docker-compose.yml exec api python -m pytest -q`.
 - Offline-first is the core requirement: client-generated UUIDs, outbox queue, idempotent upserts, soft deletes.
 - Sync contract lives in `services/api/app/sync.py` (rules) and `services/api/tests/test_sync.py` (behavior).

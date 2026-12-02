@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     # Address used inside upload/view links when clients reach storage differently than the server does
     # (local dev: the server uses a container name, the phone uses the laptop's address).
     s3_public_endpoint_url: str | None = None
+    # Comma-separated web addresses allowed to call this server from a browser (the back office).
+    cors_origins: str = ""
 
 
 settings = Settings()
