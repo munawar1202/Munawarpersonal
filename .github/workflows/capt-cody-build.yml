@@ -1,48 +1,28 @@
 name: Capt Cody build
 
-# Pull requests: build both images, no push, no secrets (safe for forks).
-# Push to main: build and push both images to ECR. The cluster picks up the new tag by itself.
+# Manual only. Nothing runs on push or pull request.
+# Run it from the Actions tab (Run workflow), or: gh workflow run "Capt Cody build" --ref main
+# It builds both images and pushes them to ECR with the tag 0.1.<run number>.
+# Flux then deploys that tag (see khub-flux-gitops).
 #
-# Needed in the repo settings: two secrets only.
-#   Secrets: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY (an IAM user that can only push to the two ECR repos)
+# Repo settings needed: two secrets only.
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY (IAM user that can only push to the two ECR repos)
 # The region and the API's public address are not secret, so they are written in this file.
 
 on:
-  pull_request:
-    paths:
-      - "services/api/**"
-      - "apps/admin/**"
-      - ".github/workflows/capt-cody-build.yml"
-  push:
-    branches: [main]
-    paths:
-      - "services/api/**"
-      - "apps/admin/**"
-      - ".github/workflows/capt-cody-build.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: capt-cody-build-${{ github.ref }}
-  # Only cancel superseded PR builds, never a publish that is half way through.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: capt-cody-build
+  cancel-in-progress: false
 
 jobs:
-  verify:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build API image (prod target)
-        run: docker build --target prod -t capt-cody-api:verify services/api
-      - name: Build back office image
-        run: docker build --build-arg VITE_API_URL=https://api.fishcaptaincody.com -t capt-cody-admin:verify apps/admin
-
   publish:
-    # main only, also for manual runs: the cluster deploys any new image tag by itself.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # Only from main, so a manual run on another branch does nothing.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -64,7 +44,6 @@ jobs:
           VITE_API_URL: https://api.fishcaptaincody.com
         run: |
           set -euo pipefail
-          # Semver tag so Flux can order releases: 0.1.<run number>
           TAG="0.1.${{ github.run_number }}"
 
           docker build --target prod -t "$REGISTRY/capt-cody/api:$TAG" services/api
