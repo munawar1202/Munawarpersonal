@@ -81,6 +81,8 @@ export function Expenses() {
                     </td>
                     <td className="td">
                       <div className="font-semibold">{titleCase(e.category)}{e.vendor && <span className="font-normal text-slate-600"> · {e.vendor}</span>}</div>
+                      {e.paid_by === 'captain' && <div className="text-xs font-semibold text-slate-500">Captain's own cost · not counted in the totals</div>}
+                      {e.paid_by === 'shared' && <div className="text-xs font-semibold text-slate-500">Shared repair{e.needs_approval ? ' · needs your approval' : ''}</div>}
                       <div className="text-xs text-slate-500">
                         {dateTime(e.spent_at)}{e.payment_method && ` · ${e.payment_method}`}
                         {e.charter_id

@@ -15,6 +15,9 @@ _test_url = _dev_url.set(database=f"{_dev_url.database}_test")
 os.environ["DATABASE_URL"] = _test_url.render_as_string(hide_password=False)
 # Tests run inside the container network, so links must use the internal storage address.
 os.environ.pop("S3_PUBLIC_ENDPOINT_URL", None)
+# Tests never reach the real Wix site, even when the laptop has a key set.
+os.environ.pop("WIX_API_KEY", None)
+os.environ.pop("WIX_SITE_ID", None)
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
@@ -93,8 +96,9 @@ def admin_headers(client, admin_user):
 
 @pytest.fixture
 def device_headers(client, admin_headers):
-    code = client.post("/admin/pairing-codes", headers=admin_headers).json()["code"]
-    response = client.post("/devices/pair", json={"code": code, "device_name": "Cody's iPhone"})
+    login = {"username": "test-captain", "password": "test-captain-password"}
+    assert client.post("/admin/phone-users", json=login, headers=admin_headers).status_code == 201
+    response = client.post("/devices/login", json=login | {"device_name": "Cody's iPhone"})
     assert response.status_code == 200, response.text
     return {"Authorization": f"Bearer {response.json()['device_token']}"}
 

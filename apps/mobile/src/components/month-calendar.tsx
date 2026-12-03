@@ -13,11 +13,11 @@ type Props = {
   onMonthChange: (year: number, month: number) => void;
   selected: Date;
   onSelect: (day: Date) => void;
-  /** Days that have at least one charter, as "2026-07-10". */
-  marked?: Set<string>;
+  /** Coloured dots per day ("2026-07-10"): one for charters, one for the kind of work day. */
+  marks?: Map<string, string[]>;
 };
 
-export function MonthCalendar({ year, month, onMonthChange, selected, onSelect, marked }: Props) {
+export function MonthCalendar({ year, month, onMonthChange, selected, onSelect, marks }: Props) {
   const today = dayKey(new Date());
   const chosen = dayKey(selected);
   const step = (by: number) => {
@@ -81,15 +81,14 @@ export function MonthCalendar({ year, month, onMonthChange, selected, onSelect, 
                   <Text style={{ color: isChosen ? colors.onAction : colors.text, fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
                     {day.getDate()}
                   </Text>
-                  <View
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: 3,
-                      marginTop: 2,
-                      backgroundColor: marked?.has(key) ? (isChosen ? colors.onAction : colors.go) : 'transparent',
-                    }}
-                  />
+                  <View style={{ flexDirection: 'row', gap: 3, height: 6, marginTop: 2 }}>
+                    {(marks?.get(key) ?? []).map((color, index) => (
+                      <View
+                        key={index}
+                        style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color, borderWidth: isChosen ? 1 : 0, borderColor: colors.onAction }}
+                      />
+                    ))}
+                  </View>
                 </Tap>
               </View>
             );

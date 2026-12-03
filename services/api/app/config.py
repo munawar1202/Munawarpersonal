@@ -11,6 +11,13 @@ class Settings(BaseSettings):
     s3_public_endpoint_url: str | None = None
     # Comma-separated web addresses allowed to call this server from a browser (the back office).
     cors_origins: str = ""
+    # The interactive list of every server function (/docs). Handy on a laptop; off when hosted.
+    api_docs: bool = False
+    # Copying bookings in from the Wix website. Both must be set to switch it on. Secret: the key.
+    wix_api_key: str | None = None
+    wix_site_id: str | None = None
+    # How often the server checks Wix while it runs. 0 = only when the owner presses "Check now".
+    wix_sync_minutes: int = 120
 
 
 settings = Settings()

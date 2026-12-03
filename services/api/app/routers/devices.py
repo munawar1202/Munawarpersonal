@@ -1,6 +1,8 @@
 import uuid
 from typing import Annotated, Any
 
+from datetime import timedelta
+
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import select
 
@@ -10,24 +12,32 @@ from ..deps import CurrentDevice, Db, utcnow
 router = APIRouter(tags=["Phone"])
 
 
-@router.post("/devices/pair", summary="Pair a phone using a one-time code from the back office")
-def pair(body: schemas.PairIn, db: Db) -> dict[str, str]:
-    now = utcnow()
-    code = db.scalar(
-        select(models.PairingCode)
-        .where(
-            models.PairingCode.code_hash == security.hash_token(security.normalize_pairing_code(body.code)),
-            models.PairingCode.used_at.is_(None),
-            models.PairingCode.expires_at > now,
-        )
-        .with_for_update()
-    )
-    if code is None:
-        raise HTTPException(400, "That pairing code is wrong, already used, or expired.")
-    code.used_at = now
+MAX_FAILED_SIGN_INS = 5
+SIGN_IN_LOCKOUT_MINUTES = 15
+WRONG_SIGN_IN = "That user ID or password is not right."
 
+
+@router.post("/devices/login", summary="Sign a phone in with the user ID and password the owner set up")
+def login(body: schemas.PhoneLoginIn, db: Db) -> dict[str, str]:
+    now = utcnow()
+    user = db.scalar(select(models.PhoneUser).where(models.PhoneUser.username == body.username).with_for_update())
+    if user is not None and user.locked_until is not None and user.locked_until > now:
+        raise HTTPException(429, f"Too many wrong tries. Wait {SIGN_IN_LOCKOUT_MINUTES} minutes and try again.")
+
+    password_ok = security.verify_password(user.password_hash if user else None, body.password)
+    if not (user and password_ok and user.disabled_at is None):
+        if user is not None and not password_ok:
+            user.failed_logins += 1
+            if user.failed_logins >= MAX_FAILED_SIGN_INS:
+                user.failed_logins = 0
+                user.locked_until = now + timedelta(minutes=SIGN_IN_LOCKOUT_MINUTES)
+            db.commit()
+        # One message for every kind of failure, so it reveals nothing about which part was wrong.
+        raise HTTPException(401, WRONG_SIGN_IN)
+
+    user.failed_logins, user.locked_until = 0, None
     token = security.new_token("ccd")
-    device = models.Device(id=uuid.uuid4(), name=body.device_name, token_hash=security.hash_token(token))
+    device = models.Device(id=uuid.uuid4(), name=body.device_name, token_hash=security.hash_token(token), phone_user_id=user.id)
     db.add(device)
     db.commit()
     return {"device_id": str(device.id), "device_token": token}

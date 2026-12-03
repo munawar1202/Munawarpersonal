@@ -197,7 +197,23 @@ export function Choice<T extends string | number>({
   );
 }
 
-export function Stepper({ label, value, onChange, min = 1, max = 99 }: { label: string; value: number; onChange: (value: number) => void; min?: number; max?: number }) {
+export function Stepper({
+  label,
+  value,
+  onChange,
+  min = 1,
+  max = 99,
+  step = 1,
+  format = String,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  format?: (value: number) => string;
+}) {
   const button = {
     width: 64,
     height: 56,
@@ -212,11 +228,11 @@ export function Stepper({ label, value, onChange, min = 1, max = 99 }: { label: 
     <View style={{ gap: 8 }}>
       <Label>{label}</Label>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <Tap onPress={() => onChange(Math.max(min, value - 1))} disabled={value <= min} label={`Fewer ${label}`} style={button}>
+        <Tap onPress={() => onChange(Math.max(min, value - step))} disabled={value <= min} label={`Fewer ${label}`} style={button}>
           <Text style={sign}>−</Text>
         </Tap>
-        <Text style={{ color: colors.text, fontSize: 32, fontWeight: '800', minWidth: 56, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{value}</Text>
-        <Tap onPress={() => onChange(Math.min(max, value + 1))} disabled={value >= max} label={`More ${label}`} style={button}>
+        <Text style={{ color: colors.text, fontSize: 32, fontWeight: '800', minWidth: 56, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{format(value)}</Text>
+        <Tap onPress={() => onChange(Math.min(max, value + step))} disabled={value >= max} label={`More ${label}`} style={button}>
           <Text style={sign}>+</Text>
         </Tap>
       </View>

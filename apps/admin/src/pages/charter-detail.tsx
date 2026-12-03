@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { ChangeHistory, RefundForm } from '../components/charter-actions'
 import { PrivatePhoto } from '../components/private-photo'
 import { Stars, Stat, Status } from '../components/ui'
 import { dateTime, money, titleCase } from '../format'
@@ -19,7 +21,8 @@ const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm t
 
 export function CharterDetail() {
   const { id } = useParams()
-  const { data, error, loading } = useApi<Detail>(`/admin/charters/${id}`)
+  const [reload, setReload] = useState(0)
+  const { data, error, loading } = useApi<Detail>(`/admin/charters/${id}`, {}, reload)
 
   if (!data) {
     return (
@@ -30,7 +33,8 @@ export function CharterDetail() {
     )
   }
 
-  const { charter, customer, payments, expenses, engine_readings, signoffs, summary } = data
+  const { charter, customer, payments, expenses, engine_readings, signoffs, summary, events } = data
+  const kept = payments.filter((p) => p.kind === 'deposit' || p.kind === 'balance').reduce((sum, p) => sum + p.amount_cents, 0)
   const photoFor = (engine: string, phase: string) =>
     engine_readings.find((r) => r.engine === engine && r.phase === phase)?.photo_id ?? null
 
@@ -45,7 +49,14 @@ export function CharterDetail() {
           {dateTime(charter.scheduled_start ?? charter.actual_start)} · {titleCase(charter.status)}
           {charter.party_size ? ` · ${charter.party_size} people` : ''}
           {charter.locked_at ? ' · Signed off and locked' : ''}
+          {charter.source === 'wix' ? ' · Booked on Wix' : ''}
+          {charter.booking_ref ? ` · Booking ${charter.booking_ref}` : ''}
         </p>
+        {charter.status === 'cancelled' && (
+          <p className="mt-2 inline-block rounded-lg bg-slate-100 px-3 py-1.5 text-sm text-slate-700">
+            Cancelled{charter.cancel_reason ? `: ${charter.cancel_reason}` : ''}{charter.cancel_note ? ` · ${charter.cancel_note}` : ''}
+          </p>
+        )}
         {customer && (
           <p className="mt-1 text-sm text-slate-600">
             {[customer.phone, customer.email].filter(Boolean).join(' · ')}
@@ -75,12 +86,22 @@ export function CharterDetail() {
                   <span>
                     <span className="font-semibold">{titleCase(p.kind)}</span>
                     <span className="text-slate-500"> · {p.method} · {dateTime(p.received_at)}</span>
+                    {p.note && <div className="text-xs text-slate-500">{p.note}</div>}
                   </span>
-                  <span className="font-semibold tabular-nums">{money(p.amount_cents)}</span>
+                  <span className={`font-semibold tabular-nums ${p.kind === 'refund' ? 'text-red-700' : ''}`}>
+                    {p.kind === 'refund' ? `−${money(p.amount_cents)}` : money(p.amount_cents)}
+                  </span>
                 </li>
               ))}
             </ul>
           )}
+          {charter.source === 'wix'
+            ? <p className="mt-4 text-xs text-slate-500">Booked on Wix: refund it in Wix and the refund comes in at the next Wix check.</p>
+            : <RefundForm charterId={charter.id} suggestedCents={Math.max(0, kept - payments.filter((p) => p.kind === 'refund').reduce((sum, p) => sum + p.amount_cents, 0))} onDone={() => setReload((count) => count + 1)} />}
+        </Section>
+
+        <Section title="Cancellations and moves">
+          <ChangeHistory events={events} />
         </Section>
 
         <Section title="Engine hours">

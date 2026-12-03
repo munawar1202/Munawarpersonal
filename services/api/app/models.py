@@ -1,8 +1,8 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, Numeric, Sequence, String, Text, func
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Integer, Numeric, Sequence, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -69,6 +69,11 @@ class Charter(Synced, Base):
     external_payload: Mapped[dict | None] = mapped_column(JSONB)
     notes: Mapped[str] = mapped_column(Text, default="")
     locked_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    # The booking system's own number for this trip (for example the Wix booking number).
+    booking_ref: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    cancel_reason: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    cancel_note: Mapped[str] = mapped_column(Text, default="", server_default="")
+    cancelled_at: Mapped[datetime | None] = mapped_column(Timestamp)
 
 
 class Payment(Synced, Base):
@@ -79,6 +84,11 @@ class Payment(Synced, Base):
     amount_cents: Mapped[int] = mapped_column(Integer)
     method: Mapped[str] = mapped_column(String(100))
     received_at: Mapped[datetime] = mapped_column(Timestamp)
+    # Set by the owner in the back office once dock cash is seen in the bank. The phone never sends it.
+    deposited_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    # Why money changed hands (mainly for refunds), and an optional photo as proof.
+    note: Mapped[str] = mapped_column(Text, default="", server_default="")
+    photo_id: Mapped[uuid.UUID | None] = mapped_column()
 
 
 class EngineReading(Synced, Base):
@@ -102,6 +112,52 @@ class Expense(Synced, Base):
     spent_at: Mapped[datetime] = mapped_column(Timestamp, index=True)
     notes: Mapped[str] = mapped_column(Text, default="")
     photo_id: Mapped[uuid.UUID | None] = mapped_column()
+    # Who bears the cost: the business, both halves of a shared repair, or the captain himself.
+    paid_by: Mapped[str] = mapped_column(String(20), default="company", server_default="company")
+    needs_approval: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    estimate_photo_id: Mapped[uuid.UUID | None] = mapped_column()
+    work_day_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
+    # The owner's decision on a repair that needed approval. The phone never sends these.
+    approval: Mapped[str | None] = mapped_column(String(20))
+    approval_at: Mapped[datetime | None] = mapped_column(Timestamp)
+
+
+class CharterEvent(Synced, Base):
+    """A cancellation, reschedule or un-cancellation of a charter: who did it, when and why."""
+
+    __tablename__ = "charter_events"
+
+    charter_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    reason: Mapped[str] = mapped_column(String(100), default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    from_start: Mapped[datetime | None] = mapped_column(Timestamp)
+    to_start: Mapped[datetime | None] = mapped_column(Timestamp)
+    at: Mapped[datetime] = mapped_column(Timestamp, index=True)
+    by: Mapped[str] = mapped_column(String(20))
+
+
+class WorkDay(Synced, Base):
+    """A day that is not a charter: work on the owner's projects, boat upkeep, or a day off.
+
+    `day` is the calendar date as the phone saw it. A project day also records when the captain
+    arrived and left, and where the phone was at each moment.
+    """
+
+    __tablename__ = "work_days"
+
+    day: Mapped[date] = mapped_column(Date, index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    started_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    ended_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    site: Mapped[str] = mapped_column(String(100), default="")
+    start_lat: Mapped[float | None] = mapped_column(Float)
+    start_lng: Mapped[float | None] = mapped_column(Float)
+    end_lat: Mapped[float | None] = mapped_column(Float)
+    end_lng: Mapped[float | None] = mapped_column(Float)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    # Typed by the captain on a maintenance day; a project day's hours come from its start and end.
+    hours: Mapped[float | None] = mapped_column(Float)
 
 
 class Signoff(Synced, Base):
@@ -151,6 +207,39 @@ class Device(Base):
     paired_at: Mapped[datetime] = mapped_column(Timestamp, server_default=func.now())
     last_seen_at: Mapped[datetime | None] = mapped_column(Timestamp)
     revoked_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    # The login the phone signed in with. Empty for phones paired with a code before logins existed.
+    phone_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("phone_users.id"), index=True)
+
+
+class PhoneUser(Base):
+    """A user ID and password the captain signs in to the phone app with. Made by the owner in the back office."""
+
+    __tablename__ = "phone_users"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(50), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(200))
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(Timestamp)
+    disabled_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    created_at: Mapped[datetime] = mapped_column(Timestamp, server_default=func.now())
+
+
+class IntegrationRun(Base):
+    """One check of an outside booking system (Wix today), kept so the owner can see it is working."""
+
+    __tablename__ = "integration_runs"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(30), index=True)
+    started_at: Mapped[datetime] = mapped_column(Timestamp, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    error: Mapped[str | None] = mapped_column(Text)
+    created: Mapped[int] = mapped_column(Integer, default=0)
+    updated: Mapped[int] = mapped_column(Integer, default=0)
+    cancelled: Mapped[int] = mapped_column(Integer, default=0)
+    unchanged: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class PairingCode(Base):

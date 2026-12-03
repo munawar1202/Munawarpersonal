@@ -32,10 +32,17 @@ def _live(model) -> Any:
     return model.deleted_at.is_(None)
 
 
+def _is_business(expense: models.Expense) -> bool:
+    """The captain's own costs are recorded for the record, but they are not the business's spending."""
+    return expense.paid_by != "captain"
+
+
 def _money(payments: list[models.Payment], expenses: list[models.Expense]) -> dict[str, int]:
-    revenue = sum(p.amount_cents for p in payments if p.kind != "tip")
+    received = sum(p.amount_cents for p in payments if p.kind in ("deposit", "balance"))
+    refunded = sum(p.amount_cents for p in payments if p.kind == "refund")
+    revenue = received - refunded
     tips = sum(p.amount_cents for p in payments if p.kind == "tip")
-    spent = sum(e.amount_cents for e in expenses)
+    spent = sum(e.amount_cents for e in expenses if _is_business(e))
     return {"revenue_cents": revenue, "tip_cents": tips, "expense_cents": spent, "net_cents": revenue + tips - spent}
 
 
@@ -79,6 +86,7 @@ def charters(db: Session, start: date | None, end: date | None) -> dict[str, Any
             "customer_name": names.get(t.customer_id, ""),
             "rating": ratings.get(t.id),
             "locked": t.locked_at is not None,
+            "booking_ref": t.booking_ref,
             **_money(payments[t.id], expenses[t.id]),
         }
         for t in trips
@@ -98,6 +106,7 @@ def charter_detail(db: Session, charter_id: uuid.UUID) -> dict[str, Any] | None:
     expenses = children(models.Expense, models.Expense.spent_at)
     readings = children(models.EngineReading, models.EngineReading.created_at)
     signoffs = children(models.Signoff, models.Signoff.signed_at)
+    events = children(models.CharterEvent, models.CharterEvent.at)
 
     by_engine: dict[str, dict[str, float]] = defaultdict(dict)
     for reading in readings:
@@ -118,6 +127,7 @@ def charter_detail(db: Session, charter_id: uuid.UUID) -> dict[str, Any] | None:
         "expenses": expenses,
         "engine_readings": readings,
         "signoffs": signoffs,
+        "events": events,
         "summary": {**_money(payments, expenses), "engine_hours": engine_hours},
     }
 
@@ -154,14 +164,15 @@ def expenses(db: Session, start: date | None, end: date | None) -> dict[str, Any
         select(models.Expense).where(_live(models.Expense), *_between(models.Expense.spent_at, tz, start, end)).order_by(models.Expense.spent_at.desc())
     ).all()
     totals: dict[str, list[int]] = defaultdict(lambda: [0, 0])
-    for row in rows:
+    business = [row for row in rows if _is_business(row)]
+    for row in business:
         totals[row.category][0] += row.amount_cents
         totals[row.category][1] += 1
     by_category = [
         {"category": category, "total_cents": cents, "count": count}
         for category, (cents, count) in sorted(totals.items(), key=lambda item: (-item[1][0], item[0]))
     ]
-    return {"by_category": by_category, "expenses": rows, "total_cents": sum(r.amount_cents for r in rows)}
+    return {"by_category": by_category, "expenses": rows, "total_cents": sum(r.amount_cents for r in business)}
 
 
 def profit_and_loss(db: Session, year: int) -> dict[str, Any]:

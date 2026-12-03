@@ -3,7 +3,7 @@ import * as Network from 'expo-network';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
-import { ApiError, createApi, normalizeServerUrl, pairDevice } from '@/core/api';
+import { ApiError, createApi, normalizeServerUrl, signIn as requestSignIn } from '@/core/api';
 import { META_LAST_SYNCED_AT, RELOCK_AFTER_MS, SYNC_INTERVAL_MS } from '@/core/constants';
 import { MESSAGES } from '@/core/messages';
 import { pendingUploadCount, uploadPending } from '@/core/media';
@@ -17,7 +17,7 @@ import { isLockDisabled, loadPairing, savePairing, setLockDisabled, type Pairing
 export type AppStatus = {
   phase: 'loading' | 'unpaired' | 'locked' | 'ready';
   pairing: Pairing | null;
-  /** The owner revoked this phone. Work continues offline; syncing needs a new pairing code. */
+  /** The owner signed this phone out. Work continues offline; syncing needs a new sign-in. */
   lockedOut: boolean;
   lockEnabled: boolean;
   /** False when the phone has neither a passcode nor Face ID set up, so there is nothing to lock with. */
@@ -113,9 +113,9 @@ export async function dataChanged() {
   void syncNow();
 }
 
-export async function pair(serverUrl: string, code: string, deviceName: string): Promise<void> {
+export async function signIn(serverUrl: string, username: string, password: string, deviceName: string): Promise<void> {
   const url = normalizeServerUrl(serverUrl);
-  const { device_token } = await pairDevice(url, code, deviceName);
+  const { device_token } = await requestSignIn(url, username, password, deviceName);
   const pairing = { token: device_token, serverUrl: url, deviceName: deviceName.trim() };
   await savePairing(pairing);
   set({ pairing, lockedOut: false, phase: 'ready' });
@@ -192,11 +192,11 @@ export async function start(): Promise<void> {
   }, SYNC_INTERVAL_MS);
 }
 
-/** Opens the pairing screen again (after a lock-out, or to move to a different server). Local data is kept. */
-export function startRepairing() {
+/** Opens the sign-in screen again (after being signed out, or to move to a different server). Local data is kept. */
+export function startSigningIn() {
   set({ phase: 'unpaired' });
 }
 
-export function cancelRepairing() {
+export function cancelSigningIn() {
   if (state.pairing) set({ phase: 'ready' });
 }

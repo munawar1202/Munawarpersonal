@@ -1,21 +1,39 @@
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from . import storage
+from . import storage, wix_sync
 from .config import settings
 from .db import engine
-from .routers import admin, devices, reports
+from .routers import admin, devices, owner_records, reports, wix
 
 log = logging.getLogger("capt_cody.api")
 
-app = FastAPI(title="Capt Cody API")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # Checks the Wix website for bookings in the background, if a Wix key is set.
+    wix_sync.start_background_checks()
+    yield
+
+
+app = FastAPI(
+    title="Capt Cody API",
+    docs_url="/docs" if settings.api_docs else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if settings.api_docs else None,
+    lifespan=lifespan,
+)
 app.include_router(devices.router)
 app.include_router(admin.router)
 app.include_router(reports.router)
+app.include_router(owner_records.router)
+app.include_router(wix.router)
 
 # The back office is a separate web page, so the browser needs permission to call this server from it.
 # Only the listed addresses get it; sessions travel in a header, never in cookies.

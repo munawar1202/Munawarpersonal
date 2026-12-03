@@ -327,3 +327,57 @@ def test_a_negative_trip_price_is_refused(client, device_headers):
 
     assert result["applied"] == {}
     assert len(result["rejected"]) == 1
+
+
+def a_work_day(**overrides):
+    return synced(day="2026-07-10", kind="project") | overrides
+
+
+def test_a_project_day_with_its_times_and_places_comes_back_on_pull(client, device_headers):
+    day = a_work_day(
+        started_at=now_iso(-7 * 3600), ended_at=now_iso(-600), site="Office",
+        start_lat=27.95, start_lng=-82.46, end_lat=27.95, end_lng=-82.46,
+    )
+    off = a_work_day(day="2026-07-11", kind="off")
+
+    result = push(client, device_headers, work_days=[day, off])
+    pulled = {d["id"]: d for d in pull(client, device_headers)["changes"]["work_days"]}
+
+    assert result["rejected"] == []
+    assert pulled[day["id"]]["site"] == "Office"
+    assert pulled[day["id"]]["start_lat"] == 27.95
+    assert pulled[day["id"]]["ended_at"] is not None
+    assert pulled[off["id"]] | {"kind": "off", "day": "2026-07-11", "started_at": None} == pulled[off["id"]]
+
+
+@pytest.mark.parametrize("bad", [{"kind": "holiday"}, {"day": "July 10"}, {"start_lat": 123.0}])
+def test_a_work_day_that_makes_no_sense_is_refused(client, device_headers, bad):
+    result = push(client, device_headers, work_days=[a_work_day(**bad)])
+
+    assert result["applied"] == {}
+    assert len(result["rejected"]) == 1
+
+
+def test_an_expense_records_who_pays_and_whether_it_needs_approval(client, device_headers):
+    day = a_work_day(kind="maintenance")
+    estimate = str(uuid.uuid4())
+    repair = synced(
+        category="motor", amount_cents=80000, spent_at=now_iso(), paid_by="shared", needs_approval=True,
+        estimate_photo_id=estimate, work_day_id=day["id"],
+    )
+    plain = synced(category="bait", amount_cents=2500, spent_at=now_iso())
+
+    push(client, device_headers, work_days=[day], expenses=[repair, plain])
+    pulled = {e["id"]: e for e in pull(client, device_headers)["changes"]["expenses"]}
+
+    assert pulled[repair["id"]] | {
+        "paid_by": "shared", "needs_approval": True, "estimate_photo_id": estimate, "work_day_id": day["id"],
+    } == pulled[repair["id"]]
+    # An older app that knows none of this still works: the business pays, nothing to approve.
+    assert pulled[plain["id"]] | {"paid_by": "company", "needs_approval": False, "work_day_id": None} == pulled[plain["id"]]
+
+
+def test_an_unknown_payer_is_refused(client, device_headers):
+    result = push(client, device_headers, expenses=[synced(category="bait", amount_cents=1, spent_at=now_iso(), paid_by="nobody")])
+
+    assert len(result["rejected"]) == 1

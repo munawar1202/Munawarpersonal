@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { LockScreen } from '@/screens/lock-screen';
-import { PairingScreen } from '@/screens/pairing-screen';
+import { SignInScreen } from '@/screens/sign-in-screen';
 import { start, useAppState } from '@/state/app-store';
 import { colors } from '@/theme/colors';
 
@@ -20,7 +20,7 @@ export default function RootLayout() {
   }, [locked]);
 
   if (phase === 'loading') return <View style={{ flex: 1, backgroundColor: colors.brand }} />;
-  if (phase === 'unpaired') return <PairingScreen />;
+  if (phase === 'unpaired') return <SignInScreen />;
 
   // The lock covers the screens instead of replacing them, so a half-filled form or a customer
   // sign-off in progress is still there after unlocking. Nothing underneath can be seen or touched.
@@ -46,6 +46,9 @@ export default function RootLayout() {
           <Stack.Screen name="charter/[id]/start" options={{ title: 'Start Charter' }} />
           <Stack.Screen name="charter/[id]/payment" options={{ title: 'Add Payment' }} />
           <Stack.Screen name="charter/[id]/end" options={{ title: 'End Charter' }} />
+          <Stack.Screen name="charter/[id]/cancel" options={{ title: 'Cancel Charter' }} />
+          <Stack.Screen name="charter/[id]/reschedule" options={{ title: 'Change Date' }} />
+          <Stack.Screen name="charter/[id]/refund" options={{ title: 'Record Refund' }} />
           {/* Customer Mode: no header, no swipe back. The only way out asks for Face ID or the passcode. */}
           <Stack.Screen name="charter/[id]/signoff" options={{ headerShown: false, gestureEnabled: false }} />
         </Stack>

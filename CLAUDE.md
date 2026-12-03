@@ -40,11 +40,14 @@ The owner is not a developer but understands technology at a product level.
   Fixed values go in `src/core/constants.ts`, user-facing status/error text in `src/core/messages.ts`.
   When a synced table changes on the server, update `SYNCED_TABLES` in `src/core/schema.ts` and add a migration there.
 - Phone screens can be clicked through in a browser: `npx expo start --web --port 8063` from `apps/mobile` (see README).
-  The `*.web.ts` files in `src/platform` and `metro.config.js` exist only for that preview: it pretends to be paired,
+  The `*.web.ts` files in `src/platform` and `metro.config.js` exist only for that preview: it pretends to be signed in,
   cannot sync and has no camera. Camera, Face ID and finger drawing still need a real iPhone.
-- To run the phone's sync code against the real local server: create a pairing code, then
-  `E2E_API_URL=http://localhost:8060 E2E_PAIRING_CODE=XXXX-XXXX npx vitest run tests/real-server` in `apps/mobile`.
-  Revoke the "Automated check phone" device afterwards.
+- To run the phone's sync code against the real local server: add a throwaway login under Phone app, then
+  `E2E_API_URL=http://localhost:8060 E2E_USERNAME=... E2E_PASSWORD=... npx vitest run tests/real-server` in `apps/mobile`.
+  Turn that login off afterwards (that also signs the "Automated check phone" out).
+- Rules about work days and who pays for expenses come from the owner's private agreement with the captain.
+  Keep every number and list as a back office setting (`AppSettings`), with defaults that mean "no rule".
+  Never put the agreement's terms, names or amounts in code, tests, docs or commit messages.
 - API tests run inside the container: `docker compose -f infra/docker-compose.yml exec api python -m pytest -q`.
 - Offline-first is the core requirement: client-generated UUIDs, outbox queue, idempotent upserts, soft deletes.
 - Sync contract lives in `services/api/app/sync.py` (rules) and `services/api/tests/test_sync.py` (behavior).

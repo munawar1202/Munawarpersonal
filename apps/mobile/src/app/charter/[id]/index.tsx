@@ -4,12 +4,12 @@ import { Alert, Image, Linking, Text, View } from 'react-native';
 import { BigButton } from '@/components/big-button';
 import { StatusPill, charterWhen, charterWho } from '@/components/charter-card';
 import { Body, Card, Heading, Notice, Row, Screen, TextLink } from '@/components/ui';
-import { cancelCharter, getCharter, getCompletionSignoff, restoreCharter } from '@/core/charters';
-import { CHARTER_STATUS, PAYMENT_KIND, TOP_RATING } from '@/core/constants';
+import { getCharter, getCompletionSignoff, listCharterEvents, restoreCharter } from '@/core/charters';
+import { CHARTER_SOURCE_WIX, CHARTER_STATUS, PAYMENT_KIND, TOP_RATING } from '@/core/constants';
 import type { SqlDb } from '@/core/db';
 import { listExpenses } from '@/core/expenses';
 import { hoursLabel, longDayLabel, timeLabel, titleCase } from '@/core/format';
-import { ENGINE_LABELS, MESSAGES, PAYMENT_LABELS } from '@/core/messages';
+import { CHANGED_BY_LABELS, ENGINE_LABELS, EVENT_LABELS, MESSAGES, PAYMENT_LABELS } from '@/core/messages';
 import { formatCents } from '@/core/money';
 import { charterMoney, listPayments, removePayment } from '@/core/payments';
 import { hoursUsed, listEngineReadings } from '@/core/readings';
@@ -22,14 +22,15 @@ import { colors } from '@/theme/colors';
 async function readAll(db: SqlDb, id: string) {
   const charter = await getCharter(db, id);
   if (!charter) return null;
-  const [money, payments, readings, expenses, signoff] = await Promise.all([
+  const [money, payments, readings, expenses, signoff, events] = await Promise.all([
     charterMoney(db, id),
     listPayments(db, id),
     listEngineReadings(db, id),
     listExpenses(db, { charterId: id }),
     getCompletionSignoff(db, id),
+    listCharterEvents(db, id),
   ]);
-  return { charter, money, payments, readings, expenses, signoff };
+  return { charter, money, payments, readings, expenses, signoff, events };
 }
 
 function confirm(title: string, message: string, action: string, onConfirm: () => void) {
@@ -52,10 +53,11 @@ export default function CharterScreen() {
     );
   }
 
-  const { charter, money, payments, readings, expenses, signoff } = data;
+  const { charter, money, payments, readings, expenses, signoff, events } = data;
+  const fromWix = charter.source === CHARTER_SOURCE_WIX;
   const when = charterWhen(charter);
   const locked = charter.locked_at !== null;
-  const go = (screen: 'start' | 'end' | 'signoff' | 'payment' | 'edit') => router.push({ pathname: `/charter/[id]/${screen}`, params: { id } });
+  const go = (screen: 'start' | 'end' | 'signoff' | 'payment' | 'edit' | 'cancel' | 'reschedule' | 'refund') => router.push({ pathname: `/charter/[id]/${screen}`, params: { id } });
   const change = async (work: (db: SqlDb) => Promise<void>) => {
     await work(await getDb());
     await dataChanged();
@@ -77,9 +79,16 @@ export default function CharterScreen() {
             .filter(Boolean)
             .join(' · ')}
         </Body>
+        {charter.status === CHARTER_STATUS.cancelled && (
+          <Notice tone="notice">
+            Cancelled{charter.cancel_reason ? `: ${charter.cancel_reason}` : ''}{charter.cancel_note ? `. ${charter.cancel_note}` : ''}
+          </Notice>
+        )}
+        {fromWix && <Body muted>Booked on Wix{charter.booking_ref ? ` · ${charter.booking_ref}` : ''}</Body>}
         {charter.customer_phone ? (
           <TextLink label={`Call ${charter.customer_phone}`} onPress={() => void Linking.openURL(`tel:${charter.customer_phone?.replace(/[^\d+]/g, '')}`)} />
         ) : null}
+        {charter.booking_ref !== '' && <Body muted>Booking {charter.booking_ref}</Body>}
         {charter.notes !== '' && <Body muted>{charter.notes}</Body>}
       </Card>
 
@@ -95,15 +104,17 @@ export default function CharterScreen() {
         {money.priceCents !== null && <Row label="Trip price" value={formatCents(money.priceCents)} />}
         <Row label="Paid" value={formatCents(money.paidCents)} />
         {money.owedCents !== null && <Row label="Still owed" value={formatCents(money.owedCents)} strong />}
+        {money.refundedCents > 0 && <Row label="Refunded" value={formatCents(money.refundedCents)} />}
         {money.tipCents > 0 && <Row label="Tip" value={formatCents(money.tipCents)} />}
         {payments.map((payment) => (
           <View key={payment.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
             <View style={{ flexShrink: 1 }}>
               <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>
-                {PAYMENT_LABELS[payment.kind as keyof typeof PAYMENT_LABELS] ?? payment.kind} · {formatCents(payment.amount_cents)}
+                {PAYMENT_LABELS[payment.kind as keyof typeof PAYMENT_LABELS] ?? payment.kind} ·{' '}
+                {payment.kind === PAYMENT_KIND.refund ? `−${formatCents(payment.amount_cents)}` : formatCents(payment.amount_cents)}
               </Text>
               <Text style={{ color: colors.textMuted, fontSize: 16 }}>
-                {[payment.method, timeLabel(new Date(payment.received_at))].filter(Boolean).join(' · ')}
+                {[payment.method, timeLabel(new Date(payment.received_at)), payment.note].filter(Boolean).join(' · ')}
               </Text>
             </View>
             {payment.kind !== PAYMENT_KIND.tip && (
@@ -120,7 +131,32 @@ export default function CharterScreen() {
           </View>
         ))}
         {charter.status !== CHARTER_STATUS.cancelled && <BigButton label="Add payment" color={colors.brand} onPress={() => go('payment')} size="regular" />}
+        {!fromWix && money.paidCents > 0 && <TextLink label="Record a refund" onPress={() => go('refund')} />}
       </Card>
+
+      {events.length > 0 && (
+        <Card>
+          <Heading>Cancellations and moves</Heading>
+          {events.map((event) => (
+            <View key={event.id} style={{ gap: 2, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }}>
+              <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>
+                {EVENT_LABELS[event.kind]}
+                {event.reason ? ` · ${event.reason}` : ''}
+              </Text>
+              {event.kind === 'rescheduled' && event.from_start && event.to_start && (
+                <Body muted>
+                  {longDayLabel(new Date(event.from_start))} {timeLabel(new Date(event.from_start))} → {longDayLabel(new Date(event.to_start))}{' '}
+                  {timeLabel(new Date(event.to_start))}
+                </Body>
+              )}
+              {event.note !== '' && <Body muted>{event.note}</Body>}
+              <Text style={{ color: colors.textMuted, fontSize: 14 }}>
+                {CHANGED_BY_LABELS[event.by]} · {longDayLabel(new Date(event.at))} {timeLabel(new Date(event.at))}
+              </Text>
+            </View>
+          ))}
+        </Card>
+      )}
 
       {readings.length > 0 && (
         <Card>
@@ -174,21 +210,18 @@ export default function CharterScreen() {
         </Card>
       )}
 
+      {fromWix && charter.status === CHARTER_STATUS.scheduled && <Notice tone="notice">{MESSAGES.changeInWix}</Notice>}
+
       {!locked && (
         <View style={{ gap: 4 }}>
           <TextLink label="Edit details" onPress={() => go('edit')} />
-          {charter.status === CHARTER_STATUS.scheduled && (
-            <TextLink
-              label="Cancel this charter"
-              color={colors.stop}
-              onPress={() =>
-                confirm('Cancel this charter?', 'It stays on the calendar, marked cancelled.', 'Cancel charter', () =>
-                  void change((db) => cancelCharter(db, deps, id)),
-                )
-              }
-            />
+          {charter.status === CHARTER_STATUS.scheduled && !fromWix && (
+            <>
+              <TextLink label="Change date" onPress={() => go('reschedule')} />
+              <TextLink label="Cancel this charter" color={colors.stop} onPress={() => go('cancel')} />
+            </>
           )}
-          {charter.status === CHARTER_STATUS.cancelled && (
+          {charter.status === CHARTER_STATUS.cancelled && !fromWix && (
             <TextLink label="Put back on the calendar" onPress={() => void change((db) => restoreCharter(db, deps, id))} />
           )}
         </View>

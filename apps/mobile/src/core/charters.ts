@@ -1,4 +1,14 @@
-import { CHARTER_SOURCE_MANUAL, CHARTER_STATUS, MEDIA_KIND, PAYMENT_KIND, READING_PHASE, SIGNOFF_KIND } from './constants';
+import {
+  CHANGED_ON_PHONE,
+  CHARTER_SOURCE_MANUAL,
+  CHARTER_SOURCE_WIX,
+  CHARTER_STATUS,
+  EVENT_KIND,
+  MEDIA_KIND,
+  PAYMENT_KIND,
+  READING_PHASE,
+  SIGNOFF_KIND,
+} from './constants';
 import { findOrCreateCustomer, tidyName, type Customer } from './customers';
 import type { SqlDb, SqlTx } from './db';
 import type { Deps } from './deps';
@@ -20,7 +30,27 @@ export type Charter = Stamped & {
   source: string;
   notes: string;
   locked_at: string | null;
+  /** The booking system's number for the trip, such as the Wix booking number. */
+  booking_ref: string;
+  cancel_reason: string;
+  cancel_note: string;
+  cancelled_at: string | null;
 };
+
+/** Who cancelled, moved or un-cancelled a charter, when and why. */
+export type CharterEvent = {
+  id: string;
+  charter_id: string;
+  kind: 'cancelled' | 'rescheduled' | 'restored';
+  reason: string;
+  note: string;
+  from_start: string | null;
+  to_start: string | null;
+  at: string;
+  by: 'phone' | 'back_office' | 'wix';
+};
+
+export type ChangeInput = { reason: string; note: string };
 
 export type CharterView = Charter & { customer_name: string | null; customer_phone: string | null };
 
@@ -32,6 +62,7 @@ export type CharterInput = {
   partySize: number | null;
   priceCents: number | null;
   notes: string;
+  bookingRef?: string;
 };
 
 export type Signoff = Stamped & {
@@ -71,6 +102,7 @@ function details(input: CharterInput) {
     party_size: input.partySize,
     price_cents: input.priceCents,
     notes: input.notes.trim(),
+    booking_ref: (input.bookingRef ?? '').trim(),
   };
 }
 
@@ -83,7 +115,7 @@ export function createCharter(db: SqlDb, deps: Deps, input: CharterInput): Promi
       tx,
       'charters',
       id,
-      { ...details(input), customer_id: customerId, status: CHARTER_STATUS.scheduled, source: CHARTER_SOURCE_MANUAL },
+      { ...details(input), customer_id: customerId, status: CHARTER_STATUS.scheduled, source: CHARTER_SOURCE_MANUAL, cancel_reason: '', cancel_note: '' },
       now,
     );
     return (await getCharter(tx, id)) as Charter;
@@ -110,22 +142,73 @@ async function customerAfterEdit(tx: SqlTx, deps: Deps, now: Date, charter: Char
   return findOrCreateCustomer(tx, deps, now, name, phone);
 }
 
-/** Does nothing once the customer has signed off: a locked charter stays as it was signed. */
+/**
+ * Changes a charter's details. The date stays: moving a charter goes through rescheduleCharter, which
+ * asks why. Does nothing once the customer has signed off.
+ */
 export function updateCharter(db: SqlDb, deps: Deps, id: string, input: CharterInput): Promise<void> {
   return db.transaction(async (tx) => {
     const charter = await getCharter(tx, id);
     if (!charter || charter.locked_at) return;
     const now = deps.now();
     const customerId = await customerAfterEdit(tx, deps, now, charter, input);
-    await patchRecord(tx, 'charters', id, { ...details(input), customer_id: customerId }, now);
+    const { scheduled_start: _keep, ...rest } = details(input);
+    await patchRecord(tx, 'charters', id, { ...rest, customer_id: customerId }, now);
   });
 }
 
-export function cancelCharter(db: SqlDb, deps: Deps, id: string): Promise<void> {
+export function listCharterEvents(db: SqlTx, charterId: string): Promise<CharterEvent[]> {
+  return db.all<CharterEvent>('SELECT * FROM charter_events WHERE charter_id = ? AND deleted_at IS NULL ORDER BY at, created_at', [charterId]);
+}
+
+async function logChange(tx: SqlTx, deps: Deps, now: Date, charterId: string, kind: CharterEvent['kind'], change: ChangeInput, move?: { from: string | null; to: string }) {
+  await insertRecord(
+    tx,
+    'charter_events',
+    deps.newId(),
+    {
+      charter_id: charterId, kind, reason: change.reason.trim(), note: change.note.trim(),
+      from_start: move?.from ?? null, to_start: move?.to ?? null, at: now.toISOString(), by: CHANGED_ON_PHONE,
+    },
+    now,
+  );
+}
+
+/** The checks every cancel and move shares. Throws a message for the screen to show. */
+function checkChange(charter: Charter | null, change: ChangeInput): charter is Charter {
+  if (!charter || charter.locked_at) return false;
+  if (charter.source === CHARTER_SOURCE_WIX) throw new Error(MESSAGES.changeInWix);
+  if (!change.reason.trim()) throw new Error(MESSAGES.reasonRequired);
+  return true;
+}
+
+/** Cancels a charter that has not started, with a reason. It stays on the calendar, marked cancelled. */
+export function cancelCharter(db: SqlDb, deps: Deps, id: string, change: ChangeInput): Promise<void> {
   return db.transaction(async (tx) => {
     const charter = await getCharter(tx, id);
-    if (!charter || charter.locked_at) return;
-    await patchRecord(tx, 'charters', id, { status: CHARTER_STATUS.cancelled }, deps.now());
+    if (!checkChange(charter, change) || charter.status !== CHARTER_STATUS.scheduled) return;
+    const now = deps.now();
+    await patchRecord(
+      tx,
+      'charters',
+      id,
+      { status: CHARTER_STATUS.cancelled, cancel_reason: change.reason.trim(), cancel_note: change.note.trim(), cancelled_at: now.toISOString() },
+      now,
+    );
+    await logChange(tx, deps, now, id, EVENT_KIND.cancelled, change);
+  });
+}
+
+/** Moves a charter that has not started to another date or time, with a reason. */
+export function rescheduleCharter(db: SqlDb, deps: Deps, id: string, input: ChangeInput & { start: Date }): Promise<void> {
+  return db.transaction(async (tx) => {
+    const charter = await getCharter(tx, id);
+    if (!checkChange(charter, input) || charter.status !== CHARTER_STATUS.scheduled) return;
+    const now = deps.now();
+    const to = input.start.toISOString();
+    if (to === charter.scheduled_start) return;
+    await patchRecord(tx, 'charters', id, { scheduled_start: to }, now);
+    await logChange(tx, deps, now, id, EVENT_KIND.rescheduled, input, { from: charter.scheduled_start, to });
   });
 }
 
@@ -134,7 +217,10 @@ export function restoreCharter(db: SqlDb, deps: Deps, id: string): Promise<void>
   return db.transaction(async (tx) => {
     const charter = await getCharter(tx, id);
     if (charter?.status !== CHARTER_STATUS.cancelled) return;
-    await patchRecord(tx, 'charters', id, { status: CHARTER_STATUS.scheduled }, deps.now());
+    if (charter.source === CHARTER_SOURCE_WIX) throw new Error(MESSAGES.changeInWix);
+    const now = deps.now();
+    await patchRecord(tx, 'charters', id, { status: CHARTER_STATUS.scheduled, cancel_reason: '', cancel_note: '', cancelled_at: null }, now);
+    await logChange(tx, deps, now, id, EVENT_KIND.restored, { reason: '', note: '' });
   });
 }
 
@@ -222,7 +308,7 @@ export function completeCharter(db: SqlDb, deps: Deps, id: string, signoff: Sign
         tx,
         'payments',
         deps.newId(),
-        { charter_id: id, kind: PAYMENT_KIND.tip, amount_cents: signoff.tipCents, method: signoff.tipMethod, received_at: stamp },
+        { charter_id: id, kind: PAYMENT_KIND.tip, amount_cents: signoff.tipCents, method: signoff.tipMethod, received_at: stamp, note: '', photo_id: null },
         now,
       );
     }

@@ -10,8 +10,6 @@ _hasher = PasswordHasher()
 # Verified against when the email is unknown, so a wrong email takes as long as a wrong password.
 _DUMMY_HASH = _hasher.hash(secrets.token_urlsafe(16))
 
-# No 0/O, 1/I/L: the code is read off a screen and typed on a phone.
-_PAIRING_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 TOTP_STEP_SECONDS = 30
 
 
@@ -33,15 +31,6 @@ def verify_password(password_hash: str | None, password: str) -> bool:
         return _hasher.verify(password_hash or _DUMMY_HASH, password) and password_hash is not None
     except (VerificationError, InvalidHashError):
         return False
-
-
-def new_pairing_code() -> str:
-    raw = "".join(secrets.choice(_PAIRING_ALPHABET) for _ in range(8))
-    return f"{raw[:4]}-{raw[4:]}"
-
-
-def normalize_pairing_code(code: str) -> str:
-    return "".join(ch for ch in code.upper() if ch.isalnum())
 
 
 def matching_totp_step(secret: str, code: str, now: datetime) -> int | None:

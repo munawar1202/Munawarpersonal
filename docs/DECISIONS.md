@@ -36,7 +36,7 @@ One line per decision, with the reason. Newest at the bottom.
 | 2026-11-23 | Device tokens, session tokens and pairing codes are stored only as fingerprints; passwords with Argon2. | A leaked database does not hand out working logins. |
 | 2026-11-23 | Back office login locks for 15 minutes after 5 wrong tries; an authenticator code works once; sessions last 12 hours. | Customer data sits behind this login. |
 | 2026-11-23 | The owner's login is created by a command on the laptop/server. There is no sign-up or password-reset page. | One user. Fewer pages means fewer ways in. |
-| 2026-11-23 | Pairing codes: 8 characters, one use, valid 15 minutes. | Easy to type on a phone; useless if seen later. |
+| 2026-11-23 | Pairing codes: 8 characters, one use, valid 15 minutes. (Replaced on 2026-12-01 by sign-in with a user ID and password.) | Easy to type on a phone; useless if seen later. |
 | 2026-11-23 | The back office keeps you signed in for the current browser tab only. Closing the tab signs you out. | Nothing lingers on a shared or borrowed computer. |
 | 2026-11-23 | The server answers browser calls only from the back office's own address. | Another website open in the same browser cannot read the data. |
 | 2026-11-23 | Net = revenue + tips - expenses. Money counts in the month it was received or spent, in Eastern time. General business expenses are included in P&L but not in any single trip. | Matches how the owner described a trip summary; keeps monthly totals simple to check against a bank statement. |
@@ -69,15 +69,55 @@ One line per decision, with the reason. Newest at the bottom.
 | 2026-12-01 | The lock screen now covers the app instead of restarting it. | A half-filled form or a sign-off in progress is still there after unlocking. |
 | 2026-12-01 | The back office has a Settings page for the phone's lists, the engine count, the Google review link and the waiver. | The owner can change them without a developer; phones pick changes up on their next sync. The waiver wording is typed by the owner, never by the developer. |
 | 2026-12-01 | File storage on the dev laptop answers only the laptop itself unless switched on for the Wi-Fi in `infra/.env`. | Safe by default; phone photo uploads need it on while testing. |
+| 2026-12-01 | The phone logs what kind of day it was (charter, project, boat maintenance, day off) instead of hours. Clock In / Clock Out is replaced by "Start / End project day". | The owner's arrangement with the captain counts days, not hours. Earlier clock records are kept. |
+| 2026-12-01 | A project day's arrival and leaving times are the phone's own clock at the tap. They cannot be typed or edited. | They decide whether the day counts in full, so they have to be trustworthy. |
+| 2026-12-01 | The phone notes where it is once at the start and once at the end of a project day, never in between. If it cannot, the day is still recorded. | Shows the captain was on site without tracking him, and a weak GPS signal must never stop him clocking in. |
+| 2026-12-01 | Every rule about days and expenses (latest arrival, hours for a full day, project days due per week, allowed maintenance days and days off, who pays for which expense, the approval amount) is a back office setting. The shipped defaults mean "no rule". | The rules come from a private agreement that must not sit in a public repo, and the owner can change them without a new app build. |
+| 2026-12-01 | Expenses are sorted by who pays: the business, a shared repair, or the captain himself. A business expense saved without a receipt is flagged until a photo is added. A shared repair over the approval amount needs a photo of the estimate. | Mirrors how costs are split; a missing receipt is visible instead of silently accepted, and never blocks saving. |
+| 2026-12-01 | The phone shows counts only (days, charters). Money effects stay in the back office. | Owner's choice. |
+| 2026-12-01 | The phone signs in with a user ID and password the owner creates in the back office, instead of a one-time pairing code. The pairing code routes are removed from the server. | Owner's call: simpler to explain and to recover. One way in is easier to guard than two. |
+| 2026-12-01 | The phone keeps only a device token, never the password. A new password, or turning a login off, signs out every phone using it; their unsent work stays on the phone and syncs after the next sign-in. | A lost phone is dealt with by one action in the back office, and nothing typed offline is ever lost. |
+| 2026-12-01 | Five wrong passwords lock that login for 15 minutes. One message for every kind of wrong sign-in. | Slows guessing; does not tell a stranger whether the user ID exists. |
+| 2026-12-01 | Phone passwords need 8 or more characters. The owner chooses them. | Owner's call on simplicity. A common password is easy to guess once the server is on the internet: pick a stronger one at hosting time. |
+| 2026-12-01 | Once the server is hosted, its address is built into the app; the sign-in screen then asks only for user ID and password. | Nothing for the captain to type or get wrong. |
+| 2026-12-01 | The owner can add, change and cancel charters in the back office; the phone gets them on its next sync. A signed-off charter cannot be changed there. | Bookings from the website are typed in by the owner until an automatic import exists. |
+| 2026-12-01 | Each charter can carry its booking number (for example from Wix). The back office flags charters without one. | Lets every trip be matched to a booking, and is the key an automatic import will use later. |
+| 2026-12-01 | Both calendars show charters, project days, boat maintenance days and days off. The back office also marks past days with nothing logged. | One picture of the week for both people. |
+| 2026-12-01 | The owner approves or declines a flagged repair, and ticks dock cash as deposited, in the back office. These are kept in fields the phone never sends, so a later edit on the phone cannot undo them. | The decision belongs to the owner and must stick. |
+| 2026-12-01 | The weekly report and day counts are built from what the captain enters; nothing extra is typed for them. Pay is not calculated. | The agreement is still a draft; counts are useful now, pay maths can follow once it is signed. |
+| 2026-12-01 | Running checks (shared repairs against a cap over rolling months, maintenance set-aside per completed charter, dock cash waiting past a number of business days) use owner settings and show plain totals when unset. | Same reason as the other rules: private terms stay out of the code. |
+| 2026-12-01 | The server's function list (`/docs`) is off unless `API_DOCS=true`; the laptop setup switches it on. | It maps every route for anyone who finds it; not needed once hosted. |
+| 2026-12-01 | The hosting handoff (`docs/HOSTING.md`) is generic. Real addresses and secrets go only to the private infrastructure repo and the secrets manager; the app's server address goes in Expo's build settings. | This repo is public. |
+| 2026-12-02 | Bookings made on the Wix website are copied in as charters every 2 hours (owner's choice), plus a "Check Wix now" button. Read-only: nothing is written back to Wix. | The owner sees every booking without typing it in; a slow check is fine for trips booked days ahead. |
+| 2026-12-02 | Each check reads every Wix booking from a month ago to a year ahead, matched by its Wix ID, rather than only the changes since last time. | A few hundred bookings at most; reading all of them can never miss a change and is safe to repeat. |
+| 2026-12-02 | Wix owns a booking's details and online payment; they are copied again only when the booking changes in Wix. A charter that has started, finished or been signed off is never touched by the import. A hand-typed booking with the same order number is linked, not duplicated. | Cody's edits on the phone are not silently undone, and the day itself always belongs to the phone. |
+| 2026-12-02 | The Wix access key lives only in the server's secrets (`infra/.env` on the laptop), never in the app, the repo or the owner settings that phones receive. | It can read customer details. |
+| 2026-12-02 | Cody can cancel or move a charter directly on the phone (owner's call), always with a reason from a list the owner sets. Every cancel, move and put-back is logged with who, when and why, and shows in the back office and the Weekly report. | The owner sees every change without having to approve each one. |
+| 2026-12-02 | Moving a charter is its own action ("Change date"), never a side effect of editing details. | So a move always carries a reason. |
+| 2026-12-02 | Refunds are recorded, not sent: amount, how it was paid back, why, and an optional proof photo. Revenue in reports is money received minus refunds. | The app never moves money; the owner pays back through Wix, Zelle or cash as today. |
+| 2026-12-02 | Wix bookings are cancelled, moved and refunded in Wix; the phone and back office point there. The import then logs the change as "in Wix" and brings in the refund. | Wix holds the customer's payment and sends the customer's emails, so it must stay the source of truth for its bookings. |
+| 2026-12-02 | Text fields added in a later version are accepted from a phone as blank whether it sends them empty or not at all. | Older and newer phones keep syncing side by side. |
+| 2026-12-03 | A maintenance day needs what Cody did and the hours (half-hour steps); a project day needs what he did to end it, and its hours come from its start and end. | The owner asked for both; taking project hours from the clock means one less thing to type and they cannot disagree. |
+| 2026-12-03 | The notes rule is enforced on the phone, not by the server; days without notes are flagged in the back office. | Phones on older builds keep syncing, and days logged before the rule stay visible rather than rejected. |
 
 ## Known limits (accepted for now)
 
+- A captain's own cost is left out of every total; a shared repair still counts in full in profit and loss
+  (the business share is shown separately on the Weekly report's running checks).
+- Not calculated yet: days off carried from one week to the next, and anything about pay.
+
 - The phone keeps every photo it has taken. Fine for a season; add a clean-up of old, uploaded photos later.
 - Not built yet: editing a past clock in/out, and editing an expense (remove and re-add instead).
+- The Wix import does not yet pick up other booking sites (FishingBooker and similar); each needs its own connection.
+- How Wix nets refunds against an order's balance is assumed from Wix's documentation; check it against the first real refunded Wix booking.
+- Wix bookings that start more than a month in the past are not re-read. A change to a long-past booking does not come in.
 
 - The change counter assumes writes are not heavily concurrent. Fine for one phone; revisit before adding many devices.
-- The pairing endpoint has no limit on wrong guesses yet. A code is 8 random characters and expires in 15 minutes; add a limit when hosting is set up.
-- The server's function-list page (`/docs`) is open. Decide whether to hide it when hosting is set up.
+- Wrong sign-ins are limited per login, not per network address: someone could try many different user IDs. Add a per-address limit at hosting time.
+- The old pairing-codes table is still in the database, unused. Drop it in a later clean-up.
+- A login cannot be deleted, only turned off.
+- "Cash" on the reports means payments whose method is named cash. Renaming that method in Settings stops them being tracked.
+- The back office cannot yet edit a customer's phone number on its own, only through a charter.
 
 ## Open
 

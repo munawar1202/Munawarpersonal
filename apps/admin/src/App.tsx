@@ -1,20 +1,25 @@
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
 import { api, session } from './api'
+import { Calendar } from './pages/calendar'
 import { CharterDetail } from './pages/charter-detail'
 import { Charters } from './pages/charters'
+import { Days } from './pages/days'
 import { Devices } from './pages/devices'
 import { Expenses } from './pages/expenses'
 import { Hours } from './pages/hours'
 import { Login } from './pages/login'
 import { Pnl } from './pages/pnl'
 import { Settings } from './pages/settings'
+import { Weekly } from './pages/weekly'
 
 const NAV = [
+  { to: '/calendar', label: 'Calendar' },
+  { to: '/weekly', label: 'Weekly report' },
   { to: '/charters', label: 'Charters' },
-  { to: '/hours', label: 'Hours' },
+  { to: '/days', label: 'Days' },
   { to: '/expenses', label: 'Expenses' },
   { to: '/pnl', label: 'Profit & loss' },
-  { to: '/devices', label: 'Phones' },
+  { to: '/devices', label: 'Phone app' },
   { to: '/settings', label: 'Settings' },
 ]
 
@@ -61,6 +66,9 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route element={<Shell />}>
+          <Route path="/calendar" element={<Calendar />} />
+          <Route path="/weekly" element={<Weekly />} />
+          <Route path="/days" element={<Days />} />
           <Route path="/charters" element={<Charters />} />
           <Route path="/charters/:id" element={<CharterDetail />} />
           <Route path="/hours" element={<Hours />} />
@@ -69,7 +77,7 @@ export default function App() {
           <Route path="/devices" element={<Devices />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
-        <Route path="*" element={<Navigate to="/charters" replace />} />
+        <Route path="*" element={<Navigate to="/calendar" replace />} />
       </Routes>
     </BrowserRouter>
   )

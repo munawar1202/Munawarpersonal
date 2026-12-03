@@ -221,3 +221,25 @@ def test_unknown_export_is_not_found(client, admin_headers):
 def test_reports_are_for_the_signed_in_admin_only(client, device_headers, path):
     assert client.get(path).status_code == 401
     assert client.get(path, headers=device_headers).status_code == 401
+
+
+def test_the_captains_own_costs_are_listed_but_never_counted_as_business_spending(client, admin_headers, device_headers, a_trip):
+    push(
+        client,
+        device_headers,
+        expenses=[expense(2500, "cleaning", charter_id=a_trip["id"], paid_by="captain"), expense(60000, "engine", paid_by="shared")],
+    )
+    july = {"start": "2026-07-01", "end": "2026-07-31"}
+
+    trips = get(client, admin_headers, "/admin/charters", **july)
+    detail = get(client, admin_headers, f"/admin/charters/{a_trip['id']}")
+    spending = get(client, admin_headers, "/admin/reports/expenses", **july)
+    year = get(client, admin_headers, "/admin/reports/pnl", year=2026)
+
+    assert trips["charters"][0]["expense_cents"] == 9000
+    assert detail["summary"]["expense_cents"] == 9000
+    assert sorted(e["paid_by"] for e in detail["expenses"]) == ["captain", "company"]
+    assert spending["total_cents"] == 69000
+    assert {c["category"] for c in spending["by_category"]} == {"fuel", "engine"}
+    assert len(spending["expenses"]) == 3
+    assert year["totals"]["expense_cents"] == 69000
