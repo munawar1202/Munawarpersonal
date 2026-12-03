@@ -1,0 +1,23 @@
+# Secrets and local settings: never commit these
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Machine-specific preview settings
+.claude/launch.json
+
+# Marketing notes for the business: private, not for the public repo.
+.agents/

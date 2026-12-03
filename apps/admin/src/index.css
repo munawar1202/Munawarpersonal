@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-navy-50: #eef5f9;
+  --color-navy-100: #d5e6f0;
+  --color-navy-600: #14577f;
+  --color-navy-700: #0b3d5c;
+  --color-navy-900: #072a40;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold
+      transition-[transform,background-color,border-color] duration-150 ease-out
+      active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100
+      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-600;
+  }
+  .btn-primary {
+    @apply bg-navy-700 text-white hover:bg-navy-600;
+  }
+  .btn-secondary {
+    @apply border border-slate-300 bg-white text-slate-800 hover:bg-slate-100;
+  }
+  .btn-danger {
+    @apply border border-red-200 bg-white text-red-700 hover:bg-red-50;
+  }
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm
+      transition-[border-color,box-shadow] duration-150 ease-out
+      focus:border-navy-600 focus:ring-2 focus:ring-navy-100 focus:outline-none;
+  }
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-xs;
+  }
+  .th {
+    @apply px-4 py-3 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase;
+  }
+  .td {
+    @apply px-4 py-3 text-sm;
+  }
+  .num {
+    @apply text-right tabular-nums;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+}
+.rise {
+  animation: rise 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}

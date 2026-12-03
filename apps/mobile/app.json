@@ -1,0 +1,75 @@
+{
+  "expo": {
+    "name": "Capt Cody",
+    "slug": "capt-cody",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "captcody",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.captcody.charters",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "NSLocalNetworkUsageDescription": "Capt Cody syncs with the owner's server when it is on the same Wi-Fi network."
+      }
+    },
+    "web": {
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B3D5C",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Capt Cody uses Face ID so only you can open the app and its customer data."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Capt Cody uses the camera to photograph the engine hour meter and receipts.",
+          "photosPermission": "Capt Cody only uses the camera. It does not read your photo library.",
+          "microphonePermission": "Capt Cody does not record sound. This is only asked if the camera is switched to video."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Capt Cody notes where the phone is once when you clock in and once when you clock out of a project day. It never tracks you in between.",
+          "locationAlwaysAndWhenInUsePermission": "Capt Cody notes where the phone is once when you clock in and once when you clock out of a project day. It never tracks you in between.",
+          "locationAlwaysPermission": "Capt Cody notes where the phone is once when you clock in and once when you clock out of a project day. It never tracks you in between.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "e76f45dd-f8b3-4a0f-9c2b-7c004af09130"
+      }
+    },
+    "owner": "capt-cody-charters"
+  }
+}
