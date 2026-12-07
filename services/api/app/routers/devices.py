@@ -85,7 +85,7 @@ def media_complete(media_id: uuid.UUID, db: Db, device: CurrentDevice) -> dict[s
     media = _media_or_404(db, media_id)
     if media.upload_status != "uploaded":
         key = storage.media_key(media.id)
-        fingerprint = storage.stored_fingerprint(key)
+        fingerprint = storage.stored_fingerprint(key, storage.max_bytes(media.content_type))
         if fingerprint is None:
             raise HTTPException(409, "Nothing has been uploaded for this photo yet.")
         if fingerprint != (media.size_bytes, media.sha256):

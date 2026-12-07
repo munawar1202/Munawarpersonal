@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useNavigate } 
 import { api, session } from './api'
 import { Calendar } from './pages/calendar'
 import { CharterDetail } from './pages/charter-detail'
+import { Content } from './pages/content'
 import { Charters } from './pages/charters'
 import { Days } from './pages/days'
 import { Devices } from './pages/devices'
@@ -19,6 +20,7 @@ const NAV = [
   { to: '/days', label: 'Days' },
   { to: '/expenses', label: 'Expenses' },
   { to: '/pnl', label: 'Profit & loss' },
+  { to: '/content', label: 'Photos & videos' },
   { to: '/devices', label: 'Phone app' },
   { to: '/settings', label: 'Settings' },
 ]
@@ -74,6 +76,7 @@ export default function App() {
           <Route path="/hours" element={<Hours />} />
           <Route path="/expenses" element={<Expenses />} />
           <Route path="/pnl" element={<Pnl />} />
+          <Route path="/content" element={<Content />} />
           <Route path="/devices" element={<Devices />} />
           <Route path="/settings" element={<Settings />} />
         </Route>

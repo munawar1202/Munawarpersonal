@@ -99,6 +99,10 @@ One line per decision, with the reason. Newest at the bottom.
 | 2026-12-02 | Text fields added in a later version are accepted from a phone as blank whether it sends them empty or not at all. | Older and newer phones keep syncing side by side. |
 | 2026-12-03 | A maintenance day needs what Cody did and the hours (half-hour steps); a project day needs what he did to end it, and its hours come from its start and end. | The owner asked for both; taking project hours from the clock means one less thing to type and they cannot disagree. |
 | 2026-12-03 | The notes rule is enforced on the phone, not by the server; days without notes are flagged in the back office. | Phones on older builds keep syncing, and days logged before the rule stay visible rather than rejected. |
+| 2026-12-07 | Trip photos and videos live on the charter they belong to, stored privately like receipts, and the back office downloads them through short-lived links. | Same safe upload path as receipts; nothing is public until someone posts it. |
+| 2026-12-07 | Trip photos keep up to 3000 pixels wide; videos are recorded up to one minute and kept as filmed, up to 500 MB. | Enough quality for Instagram, Facebook and TikTok without huge files. |
+| 2026-12-07 | Videos upload only on Wi-Fi unless Cody switches on "Upload trip videos over mobile data"; photos always upload, and go before videos. | Saves his data plan; a receipt is never stuck behind a long video. |
+| 2026-12-07 | The photo question is the owner's own wording, in Settings, empty by default (not asked). When set, the customer answers Yes or No at trip start; the answer and wording version are kept with the trip and shown on the Photos & videos page. | Posting customers needs their OK; the wording must come from the owner, not the app. |
 
 ## Known limits (accepted for now)
 
@@ -107,6 +111,9 @@ One line per decision, with the reason. Newest at the bottom.
 - Not calculated yet: days off carried from one week to the next, and anything about pay.
 
 - The phone keeps every photo it has taken. Fine for a season; add a clean-up of old, uploaded photos later.
+- Trip videos also stay on the phone after upload, and use more space. Add the same clean-up later.
+- A video upload that drops part-way starts again from the beginning on the next try.
+- The phone shows trip videos as a "Video" tile, not a preview picture.
 - Not built yet: editing a past clock in/out, and editing an expense (remove and re-add instead).
 - The Wix import does not yet pick up other booking sites (FishingBooker and similar); each needs its own connection.
 - How Wix nets refunds against an order's balance is assumed from Wix's documentation; check it against the first real refunded Wix booking.

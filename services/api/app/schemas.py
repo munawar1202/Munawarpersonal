@@ -5,7 +5,9 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, HttpUrl, StringConstraints
+from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, HttpUrl, StringConstraints, model_validator
+
+from .storage import max_bytes
 
 Cents = Annotated[int, Field(ge=0, le=100_000_000)]
 Name = Annotated[str, StringConstraints(min_length=1, max_length=200)]
@@ -63,6 +65,8 @@ class CharterIn(SyncedIn):
     cancel_reason: OptionalLabel = ""
     cancel_note: OptionalText = ""
     cancelled_at: AwareDatetime | None = None
+    photo_consent: bool | None = None
+    photo_consent_version: int | None = None
 
 
 class PaymentIn(SyncedIn):
@@ -141,9 +145,16 @@ class SignoffIn(SyncedIn):
 
 class MediaIn(SyncedIn):
     kind: Annotated[str, StringConstraints(min_length=1, max_length=30)]
+    charter_id: UUID | None = None
     content_type: Annotated[str, StringConstraints(min_length=1, max_length=100)]
     size_bytes: Annotated[int, Field(ge=1)]
     sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+    @model_validator(mode="after")
+    def _not_too_big(self) -> "MediaIn":
+        if self.size_bytes > max_bytes(self.content_type):
+            raise ValueError(f"file is larger than the {max_bytes(self.content_type) // (1024 * 1024)} MB limit")
+        return self
 
 
 class PushIn(BaseModel):
@@ -212,6 +223,10 @@ class AppSettings(BaseModel):
     cash_deposit_business_days: Annotated[int, Field(ge=0, le=30)] = 0
     # Reasons offered when a charter is cancelled or moved.
     change_reasons: OptionList = ["Customer asked", "Weather", "Boat or engine problem", "Captain unavailable", "No-show", "Other"]
+    # The owner's own wording for asking customers whether trip photos may be used. Empty = not asked.
+    photo_consent_text: str = ""
+    # Managed by the server: goes up by one whenever the photo question changes.
+    photo_consent_version: int = 0
 
 
 Username = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^[A-Za-z0-9._-]{3,50}$")]

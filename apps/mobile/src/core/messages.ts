@@ -40,7 +40,18 @@ export const MESSAGES = {
   projectLate: 'Arrived after the latest start time, so this counts as a half day.',
   projectTooShort: 'Left before the minimum hours, so this counts as a half day.',
   maintenanceOverLimit: 'More maintenance days than allowed this month.',
+  photosDenied: 'Capt Cody cannot see your photos. Allow it in the iPhone Settings, under Capt Cody, then Photos.',
+  videoTooBig: 'That video is too long to upload. Trim it to under a minute in the Photos app first.',
+  photoConsentRequired: 'Ask the customer the photo question and tap their answer.',
+  noPhotoConsent: 'The customer said no to photos. Keep them out of anything that gets posted.',
+  photoConsentNotAsked: 'The customer was not asked about photos on this trip.',
+  removeTripMediaTitle: 'Remove this from the trip?',
+  removeTripMediaBody: 'It will also disappear from the back office.',
 } as const;
+
+export function videosWaiting(count: number) {
+  return `${count} ${count === 1 ? 'video is' : 'videos are'} waiting for Wi-Fi to upload.`;
+}
 
 export function waitingToSync(count: number) {
   return `${count} ${count === 1 ? 'item' : 'items'} waiting to sync`;

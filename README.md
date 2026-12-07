@@ -28,8 +28,9 @@ It works without signal. Everything saves on the phone first and syncs when back
 | M8 | Wix bookings copied in as charters every 2 hours, with a Check now button | Built; 16 tests with Wix-shaped replies. First real check on the laptop on 2026-12-03 brought in 12 bookings and 7 online payments; refunds not yet seen in a real booking |
 | M9 | Cancel and reschedule with a reason (phone and back office), refunds recorded, change history; Wix cancellations, moves and refunds come in too | Built; 106 phone tests, 181 server tests, 5 checks against a live server; screens checked in a browser. Not yet tried on a real iPhone |
 | M10 | What Cody did on project and maintenance days: notes required on the phone, hours typed for maintenance and taken from the clock for project days; shown on the back office Days page and Weekly report, with older days flagged "No notes" | Built; 115 phone tests, 186 server tests, phone screens and back office pages clicked through in a browser. Goes out in TestFlight build 11 |
+| M11 | Trip photos and videos for social media: Cody adds them to a charter (camera or Photos app), videos up to a minute wait for Wi-Fi unless he allows mobile data; the owner's optional photo question is answered at trip start; back office "Photos & videos" page to view and download by trip | Built; 122 phone tests, 195 server tests; phone screens and back office page clicked through in a browser. Camera, video recording and picking from Photos need a real iPhone (TestFlight build 12) |
 | M6 | Polished build for Cody | Not started |
-| M7 | Hosting | Not started |
+| M7 | Hosting | Done by the infrastructure owner; TestFlight build 11 points at the hosted server (details in the private infrastructure repo) |
 
 Decisions and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
 Setting up the servers: [docs/HOSTING.md](docs/HOSTING.md).

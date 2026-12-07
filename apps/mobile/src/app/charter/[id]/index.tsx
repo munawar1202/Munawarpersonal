@@ -8,6 +8,7 @@ import { getCharter, getCompletionSignoff, listCharterEvents, restoreCharter } f
 import { CHARTER_SOURCE_WIX, CHARTER_STATUS, PAYMENT_KIND, TOP_RATING } from '@/core/constants';
 import type { SqlDb } from '@/core/db';
 import { listExpenses } from '@/core/expenses';
+import { tripMedia } from '@/core/media';
 import { hoursLabel, longDayLabel, timeLabel, titleCase } from '@/core/format';
 import { CHANGED_BY_LABELS, ENGINE_LABELS, EVENT_LABELS, MESSAGES, PAYMENT_LABELS } from '@/core/messages';
 import { formatCents } from '@/core/money';
@@ -22,15 +23,16 @@ import { colors } from '@/theme/colors';
 async function readAll(db: SqlDb, id: string) {
   const charter = await getCharter(db, id);
   if (!charter) return null;
-  const [money, payments, readings, expenses, signoff, events] = await Promise.all([
+  const [money, payments, readings, expenses, signoff, events, content] = await Promise.all([
     charterMoney(db, id),
     listPayments(db, id),
     listEngineReadings(db, id),
     listExpenses(db, { charterId: id }),
     getCompletionSignoff(db, id),
     listCharterEvents(db, id),
+    tripMedia(db, id),
   ]);
-  return { charter, money, payments, readings, expenses, signoff, events };
+  return { charter, money, payments, readings, expenses, signoff, events, content };
 }
 
 function confirm(title: string, message: string, action: string, onConfirm: () => void) {
@@ -53,11 +55,11 @@ export default function CharterScreen() {
     );
   }
 
-  const { charter, money, payments, readings, expenses, signoff, events } = data;
+  const { charter, money, payments, readings, expenses, signoff, events, content } = data;
   const fromWix = charter.source === CHARTER_SOURCE_WIX;
   const when = charterWhen(charter);
   const locked = charter.locked_at !== null;
-  const go = (screen: 'start' | 'end' | 'signoff' | 'payment' | 'edit' | 'cancel' | 'reschedule' | 'refund') => router.push({ pathname: `/charter/[id]/${screen}`, params: { id } });
+  const go = (screen: 'start' | 'end' | 'signoff' | 'payment' | 'edit' | 'cancel' | 'reschedule' | 'refund' | 'content') => router.push({ pathname: `/charter/[id]/${screen}`, params: { id } });
   const change = async (work: (db: SqlDb) => Promise<void>) => {
     await work(await getDb());
     await dataChanged();
@@ -98,6 +100,14 @@ export default function CharterScreen() {
         <BigButton label="Get customer sign-off" color={colors.go} onPress={() => go('signoff')} size="regular" />
       )}
       {locked && <Notice tone="good">Signed off by the customer and locked.</Notice>}
+
+      {charter.status !== CHARTER_STATUS.cancelled && (
+        <Card>
+          <Heading>Trip photos and videos</Heading>
+          <Body muted>{content.length === 0 ? 'For social media. Add some during the trip.' : `${content.length} added`}</Body>
+          <BigButton label={content.length === 0 ? 'Add photos or videos' : 'See and add more'} color={colors.brand} onPress={() => go('content')} size="regular" />
+        </Card>
+      )}
 
       <Card>
         <Heading>Money</Heading>

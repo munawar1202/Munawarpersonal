@@ -172,6 +172,8 @@ def put_settings(body: schemas.AppSettings, db: Db, session: CurrentAdminSession
     data = body.model_dump(mode="json")
     waiver_changed = data["waiver_text"] != row.data.get("waiver_text", "")
     data["waiver_version"] = row.data.get("waiver_version", 0) + (1 if waiver_changed else 0)
+    consent_changed = data["photo_consent_text"] != row.data.get("photo_consent_text", "")
+    data["photo_consent_version"] = row.data.get("photo_consent_version", 0) + (1 if consent_changed else 0)
     row.data = data
     row.updated_at = utcnow()
     row.server_seq = models.sync_seq.next_value()

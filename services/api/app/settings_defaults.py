@@ -24,5 +24,7 @@ DEFAULT_SETTINGS = {
     "shared_repair_cap_cents": 0,
     "shared_repair_cap_months": 6,
     "cash_deposit_business_days": 0,
+    "photo_consent_text": "",
+    "photo_consent_version": 0,
     "change_reasons": ["Customer asked", "Weather", "Boat or engine problem", "Captain unavailable", "No-show", "Other"],
 }
