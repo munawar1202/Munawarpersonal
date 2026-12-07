@@ -103,6 +103,10 @@ One line per decision, with the reason. Newest at the bottom.
 | 2026-12-07 | Trip photos keep up to 3000 pixels wide; videos are recorded up to one minute and kept as filmed, up to 500 MB. | Enough quality for Instagram, Facebook and TikTok without huge files. |
 | 2026-12-07 | Videos upload only on Wi-Fi unless Cody switches on "Upload trip videos over mobile data"; photos always upload, and go before videos. | Saves his data plan; a receipt is never stuck behind a long video. |
 | 2026-12-07 | The photo question is the owner's own wording, in Settings, empty by default (not asked). When set, the customer answers Yes or No at trip start; the answer and wording version are kept with the trip and shown on the Photos & videos page. | Posting customers needs their OK; the wording must come from the owner, not the app. |
+| 2026-12-07 | Back office logins are either the owner (sees and changes everything) or a member who only sees the areas the owner ticked, and changes nothing. | Simple to reason about; the agency and captain need to look, not edit. |
+| 2026-12-07 | Six areas: calendar and work days, charters, customer contact details, money and reports, expenses, photos and videos. Presets "Marketing agency" (photos only) and "Captain" (calendar, charters, expenses, photos). | Matches how the owner thinks about the business; presets save ticking. |
+| 2026-12-07 | The server checks every request; without customer details names show blank, without money every amount and payment is hidden. Exports, Settings, Phone app, Wix and People are owner only. | Hiding a menu item is not security; a member must not get data by typing an address. |
+| 2026-12-07 | Back office passwords need 12+ characters; switching someone off signs them out at once. Cody's phone login stays separate. | A shared business back office needs stronger passwords than a phone PIN; the phone login works offline. |
 
 ## Known limits (accepted for now)
 
@@ -123,6 +127,7 @@ One line per decision, with the reason. Newest at the bottom.
 - Wrong sign-ins are limited per login, not per network address: someone could try many different user IDs. Add a per-address limit at hosting time.
 - The old pairing-codes table is still in the database, unused. Drop it in a later clean-up.
 - A login cannot be deleted, only turned off.
+- Members can look but not leave notes or upload edited content back yet (next milestone).
 - "Cash" on the reports means payments whose method is named cash. Renaming that method in Settings stops them being tracked.
 - The back office cannot yet edit a customer's phone number on its own, only through a charter.
 

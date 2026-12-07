@@ -23,7 +23,7 @@ export function Login() {
         ...(usesCode ? { totp } : {}),
       })
       session.set(result.token)
-      navigate('/calendar', { replace: true })
+      navigate('/', { replace: true })
     } catch (failure) {
       setError((failure as Error).message)
       setTotp('')
@@ -37,7 +37,7 @@ export function Login() {
       <form onSubmit={submit} className="card rise w-full max-w-sm space-y-4 p-8">
         <div>
           <h1 className="text-xl font-bold">Capt Cody back office</h1>
-          <p className="mt-1 text-sm text-slate-500">Owner sign-in</p>
+          <p className="mt-1 text-sm text-slate-500">Sign in</p>
         </div>
         <label className="block text-sm font-medium">
           Email

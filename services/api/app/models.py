@@ -269,6 +269,11 @@ class AdminUser(Base):
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(Timestamp)
     created_at: Mapped[datetime] = mapped_column(Timestamp, server_default=func.now())
+    # "owner" sees and changes everything; a "member" only sees the areas listed in `permissions`.
+    role: Mapped[str] = mapped_column(String(20), default="owner", server_default="owner")
+    permissions: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
+    name: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    disabled_at: Mapped[datetime | None] = mapped_column(Timestamp)
 
 
 class AdminSession(Base):

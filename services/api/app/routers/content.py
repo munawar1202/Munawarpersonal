@@ -2,17 +2,20 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Any
+from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 
 from .. import models, storage
-from ..deps import CurrentAdminSession, Db
+from ..access import CONTENT, Viewer, needs
+from ..deps import Db
 from ..reports import _between, business_tz
 
 router = APIRouter(prefix="/admin", tags=["Trip photos and videos"])
+
+ContentViewer = Annotated[Viewer, Depends(needs(CONTENT))]
 
 TRIP_PHOTO = "trip_photo"
 TRIP_VIDEO = "trip_video"
@@ -28,7 +31,7 @@ def _file_name(media: models.Media, trip: models.Charter | None, tz: ZoneInfo) -
 
 
 @router.get("/content", summary="Trip photos and videos, grouped by charter, newest first")
-def list_content(db: Db, session: CurrentAdminSession, start: date | None = None, end: date | None = None) -> dict[str, Any]:
+def list_content(db: Db, viewer: ContentViewer, start: date | None = None, end: date | None = None) -> dict[str, Any]:
     tz = business_tz(db)
     items = db.scalars(
         select(models.Media)
@@ -70,11 +73,12 @@ def list_content(db: Db, session: CurrentAdminSession, start: date | None = None
     def newest(group: dict[str, Any]) -> datetime:
         return group["scheduled_start"] or group["items"][0]["taken_at"]
 
-    return {"trips": sorted(groups.values(), key=newest, reverse=True), "link_seconds": storage.VIEW_LINK_SECONDS}
+    trips = viewer.shape(sorted(groups.values(), key=newest, reverse=True))
+    return {"trips": trips, "link_seconds": storage.VIEW_LINK_SECONDS}
 
 
 @router.get("/content/{media_id}/download", summary="A short-lived link that downloads one trip photo or video")
-def download_link(media_id: uuid.UUID, db: Db, session: CurrentAdminSession) -> dict[str, Any]:
+def download_link(media_id: uuid.UUID, db: Db, viewer: ContentViewer) -> dict[str, Any]:
     media = db.get(models.Media, media_id)
     if media is None or media.deleted_at is not None or media.kind not in TRIP_KINDS or media.upload_status != UPLOADED:
         raise HTTPException(404, "No such photo or video, or it has not finished uploading.")

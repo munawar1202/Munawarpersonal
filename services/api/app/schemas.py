@@ -242,6 +242,43 @@ class PasswordIn(BaseModel):
     password: PhonePassword
 
 
+# Back office passwords are longer than phone ones: the back office is reachable from anywhere.
+AdminPassword = Annotated[str, StringConstraints(min_length=12, max_length=200)]
+Permission = Literal["calendar", "charters", "customers", "money", "expenses", "content"]
+
+
+class PersonIn(BaseModel):
+    email: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+$")]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
+    password: AdminPassword
+    permissions: Annotated[list[Permission], Field(max_length=10)] = []
+
+
+class PersonChangeIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
+    permissions: Annotated[list[Permission], Field(max_length=10)]
+
+
+class AdminPasswordIn(BaseModel):
+    password: AdminPassword
+
+
+class OwnPasswordIn(BaseModel):
+    current_password: Annotated[str, StringConstraints(min_length=1, max_length=1000)]
+    new_password: AdminPassword
+
+
+class PersonOut(BaseModel):
+    id: UUID
+    email: str
+    name: str
+    role: str
+    permissions: list[str]
+    active: bool
+    created_at: datetime
+    last_signed_in_at: datetime | None
+
+
 class PhoneLoginIn(BaseModel):
     # Not checked against the rules for new user IDs: a wrong one simply does not match.
     username: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1, max_length=100)]

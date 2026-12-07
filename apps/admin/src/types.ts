@@ -100,6 +100,17 @@ export type PnlReport = { year: number; months: (Money & { month: string })[]; t
 
 export type Device = { id: string; name: string; paired_at: string; last_seen_at: string | null; revoked_at: string | null; phone_user_id: string | null }
 
+export type Person = {
+  id: string
+  email: string
+  name: string
+  role: 'owner' | 'member'
+  permissions: string[]
+  active: boolean
+  created_at: string
+  last_signed_in_at: string | null
+}
+
 export type PhoneUser = { id: string; username: string; active: boolean; created_at: string; phones: number; last_seen_at: string | null }
 
 export type AppSettings = {

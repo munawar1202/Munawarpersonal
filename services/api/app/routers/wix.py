@@ -4,7 +4,8 @@ from fastapi import APIRouter, HTTPException
 
 from .. import wix_sync
 from ..config import settings
-from ..deps import CurrentAdminSession, Db
+from ..access import Owner
+from ..deps import Db
 
 router = APIRouter(prefix="/admin/wix", tags=["Wix bookings"])
 
@@ -25,12 +26,12 @@ def _run(run: Any) -> dict[str, Any] | None:
 
 
 @router.get("/status", summary="Whether Wix bookings are being copied in, and how the last check went")
-def status(db: Db, session: CurrentAdminSession) -> dict[str, Any]:
+def status(db: Db, owner: Owner) -> dict[str, Any]:
     return {"configured": wix_sync.configured(), "every_minutes": settings.wix_sync_minutes, "last_run": _run(wix_sync.last_run(db))}
 
 
 @router.post("/sync", summary="Check Wix for new, changed and cancelled bookings now")
-def sync_now(db: Db, session: CurrentAdminSession) -> dict[str, Any]:
+def sync_now(db: Db, owner: Owner) -> dict[str, Any]:
     if not wix_sync.configured():
         raise HTTPException(409, "Wix is not connected yet: the server needs a Wix access key and site ID.")
     try:

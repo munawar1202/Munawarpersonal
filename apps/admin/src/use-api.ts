@@ -3,12 +3,13 @@ import { api } from './api'
 
 type State<T> = { data: T | null; error: string | null; loading: boolean }
 
-/** Loads a report and reloads it whenever the path or its parameters change. */
+/** Loads a report and reloads it whenever the path or its parameters change. An empty path loads nothing. */
 export function useApi<T>(path: string, params: Record<string, string | number | undefined> = {}, reloadKey = 0) {
   const [state, setState] = useState<State<T>>({ data: null, error: null, loading: true })
   const key = `${path}?${JSON.stringify(params)}#${reloadKey}`
 
   useEffect(() => {
+    if (!path) return
     let cancelled = false
     setState((previous) => ({ ...previous, loading: true, error: null }))
     api

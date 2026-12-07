@@ -6,21 +6,25 @@ import { DateRange, PageHeader, Stat, Status } from '../components/ui'
 import type { Range } from '../components/ui'
 import { dateTime, isoDay, money, titleCase } from '../format'
 import type { ExpensesReport } from '../types'
+import { useMe } from '../me'
 import { useApi } from '../use-api'
 
 export function Expenses() {
   const [range, setRange] = useState<Range>({ start: isoDay(-90), end: isoDay() })
   const [category, setCategory] = useState<string | null>(null)
   const { data, error, loading } = useApi<ExpensesReport>('/admin/reports/expenses', range)
+  const { isOwner } = useMe()
   const shown = data?.expenses.filter((e) => category === null || e.category === category) ?? []
 
   return (
     <>
       <PageHeader title="Expenses">
         <DateRange value={range} onChange={(next) => { setRange(next); setCategory(null) }} />
-        <button className="btn btn-secondary" onClick={() => api.download('/admin/export/expenses.csv', range)}>
-          Export CSV
-        </button>
+        {isOwner && (
+          <button className="btn btn-secondary" onClick={() => api.download('/admin/export/expenses.csv', range)}>
+            Export CSV
+          </button>
+        )}
       </PageHeader>
       <Status loading={loading && !data} error={error} empty={data?.expenses.length === 0 && 'No expenses in these dates.'} />
 

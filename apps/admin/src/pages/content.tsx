@@ -4,6 +4,7 @@ import { api } from '../api'
 import { DateRange, PageHeader, Stat, Status } from '../components/ui'
 import type { Range } from '../components/ui'
 import { dateTime, isoDay, titleCase } from '../format'
+import { useMe } from '../me'
 import type { ContentItem, ContentReport, ContentTrip } from '../types'
 import { useApi } from '../use-api'
 
@@ -62,6 +63,7 @@ function Tile({ item, onDownload }: { item: ContentItem; onDownload: () => void 
 }
 
 function Trip({ trip, onProblem }: { trip: ContentTrip; onProblem: (message: string) => void }) {
+  const { can } = useMe()
   const [busy, setBusy] = useState(false)
   const ready = trip.items.filter((item) => item.uploaded)
 
@@ -87,7 +89,7 @@ function Trip({ trip, onProblem }: { trip: ContentTrip; onProblem: (message: str
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h2 className="text-base font-bold">
-            {trip.charter_id ? <Link className="hover:underline" to={`/charters/${trip.charter_id}`}>{title}</Link> : title}
+            {trip.charter_id && can('charters') ? <Link className="hover:underline" to={`/charters/${trip.charter_id}`}>{title}</Link> : title}
           </h2>
           <p className="text-sm text-slate-500">{dateTime(trip.scheduled_start ?? trip.items[0].taken_at)}</p>
         </div>
