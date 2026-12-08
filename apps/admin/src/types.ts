@@ -100,6 +100,17 @@ export type PnlReport = { year: number; months: (Money & { month: string })[]; t
 
 export type Device = { id: string; name: string; paired_at: string; last_seen_at: string | null; revoked_at: string | null; phone_user_id: string | null }
 
+export type Person = {
+  id: string
+  email: string
+  name: string
+  role: 'owner' | 'member'
+  permissions: string[]
+  active: boolean
+  created_at: string
+  last_signed_in_at: string | null
+}
+
 export type PhoneUser = { id: string; username: string; active: boolean; created_at: string; phones: number; last_seen_at: string | null }
 
 export type AppSettings = {
@@ -129,7 +140,32 @@ export type AppSettings = {
   shared_repair_cap_months: number
   cash_deposit_business_days: number
   change_reasons: string[]
+  photo_consent_text: string
+  photo_consent_version: number
 }
+
+export type ContentItem = {
+  id: string
+  kind: 'trip_photo' | 'trip_video'
+  content_type: string
+  size_bytes: number
+  taken_at: string
+  uploaded: boolean
+  url: string | null
+}
+
+export type ContentTrip = {
+  charter_id: string | null
+  scheduled_start: string | null
+  trip_type: string
+  status: string
+  customer_name: string
+  party_size: number | null
+  photo_consent: boolean | null
+  items: ContentItem[]
+}
+
+export type ContentReport = { trips: ContentTrip[]; link_seconds: number }
 
 export type CalendarCharter = {
   id: string

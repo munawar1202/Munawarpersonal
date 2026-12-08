@@ -15,7 +15,7 @@ import type { Deps } from './deps';
 import { insertMedia, type PhotoMeta } from './media';
 import { MESSAGES } from './messages';
 import { saveReading, type ReadingInput } from './readings';
-import { insertRecord, patchRecord, type Stamped } from './records';
+import { insertRecord, patchRecord, type Fields, type Stamped } from './records';
 
 export type Charter = Stamped & {
   customer_id: string | null;
@@ -35,6 +35,8 @@ export type Charter = Stamped & {
   cancel_reason: string;
   cancel_note: string;
   cancelled_at: string | null;
+  /** 1 = the customer said yes to the photo question, 0 = no, null = not asked. */
+  photo_consent: number | null;
 };
 
 /** Who cancelled, moved or un-cancelled a charter, when and why. */
@@ -256,7 +258,15 @@ async function saveSignoff(
 }
 
 /** Starts the trip. A second tap changes nothing. */
-export function startCharter(db: SqlDb, deps: Deps, id: string, input: { readings: ReadingInput[]; waiver?: WaiverInput }): Promise<void> {
+/** The customer's answer to the owner's photo question, and which wording they were shown. */
+export type PhotoConsentInput = { answer: boolean; version: number };
+
+export function startCharter(
+  db: SqlDb,
+  deps: Deps,
+  id: string,
+  input: { readings: ReadingInput[]; waiver?: WaiverInput; photoConsent?: PhotoConsentInput },
+): Promise<void> {
   return db.transaction(async (tx) => {
     const charter = await getCharter(tx, id);
     if (charter?.status !== CHARTER_STATUS.scheduled) return;
@@ -266,7 +276,12 @@ export function startCharter(db: SqlDb, deps: Deps, id: string, input: { reading
       const { signerName, signature, version } = input.waiver;
       await saveSignoff(tx, deps, now, id, SIGNOFF_KIND.waiver, signerName, signature, { waiver_accepted: 1, waiver_version: version });
     }
-    await patchRecord(tx, 'charters', id, { status: CHARTER_STATUS.inProgress, actual_start: now.toISOString() }, now);
+    const fields: Fields = { status: CHARTER_STATUS.inProgress, actual_start: now.toISOString() };
+    if (input.photoConsent) {
+      fields.photo_consent = input.photoConsent.answer ? 1 : 0;
+      fields.photo_consent_version = input.photoConsent.version;
+    }
+    await patchRecord(tx, 'charters', id, fields, now);
   });
 }
 

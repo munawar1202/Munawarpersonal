@@ -6,7 +6,7 @@ import { charterWho } from '@/components/charter-card';
 import { ReadingsForm, readDrafts, type ReadingDrafts } from '@/components/readings-form';
 import { SignaturePad } from '@/components/signature-pad';
 import { Body, Card, Choice, Field, Heading, Notice, Row, Screen } from '@/components/ui';
-import { getCharter, startCharter, type WaiverInput } from '@/core/charters';
+import { getCharter, startCharter, type PhotoConsentInput, type WaiverInput } from '@/core/charters';
 import type { SqlDb } from '@/core/db';
 import { titleCase } from '@/core/format';
 import { MESSAGES } from '@/core/messages';
@@ -21,6 +21,8 @@ import { useLocal } from '@/state/use-local';
 import { colors } from '@/theme/colors';
 
 const AGREE = 'I agree';
+const YES = 'Yes';
+const NO = 'No';
 
 async function read(db: SqlDb, id: string) {
   const [charter, money, settings] = await Promise.all([getCharter(db, id), charterMoney(db, id), getSettings(db)]);
@@ -32,6 +34,7 @@ export default function StartCharterScreen() {
   const data = useLocal((db) => read(db, id), [id]);
   const [drafts, setDrafts] = useState<ReadingDrafts>({});
   const [agreed, setAgreed] = useState(false);
+  const [photoAnswer, setPhotoAnswer] = useState<typeof YES | typeof NO | null>(null);
   const [signer, setSigner] = useState<string | null>(null);
   const [signature, setSignature] = useState<{ strokes: Stroke[]; width: number; height: number }>({ strokes: [], width: 0, height: 0 });
   const [drawing, setDrawing] = useState(false);
@@ -50,6 +53,8 @@ export default function StartCharterScreen() {
   const engines = engineNames(settings);
   // The waiver only appears once the owner has switched it on and supplied its wording.
   const waiverOn = settings.waiver_enabled && settings.waiver_text.trim() !== '';
+  // Likewise the photo question: only with the owner's own wording.
+  const photoQuestion = settings.photo_consent_text.trim();
   const signerName = signer ?? charter.customer_name ?? '';
   const missingPhoto = engines.some((engine) => !drafts[engine]?.photo);
 
@@ -57,6 +62,7 @@ export default function StartCharterScreen() {
     const readings = readDrafts(engines, drafts);
     if (typeof readings === 'string') return setError(readings);
     if (waiverOn && (!agreed || signature.strokes.length === 0)) return setError(MESSAGES.waiverNotAccepted);
+    if (photoQuestion && photoAnswer === null) return setError(MESSAGES.photoConsentRequired);
     setBusy(true);
     setError(null);
     try {
@@ -65,7 +71,10 @@ export default function StartCharterScreen() {
         const saved = await saveSignature(signatureSvg(signature.strokes, signature.width, signature.height));
         waiver = { signerName, version: settings.waiver_version, signature: saved };
       }
-      await startCharter(await getDb(), deps, id, { readings, waiver });
+      const photoConsent: PhotoConsentInput | undefined = photoQuestion && photoAnswer
+        ? { answer: photoAnswer === YES, version: settings.photo_consent_version }
+        : undefined;
+      await startCharter(await getDb(), deps, id, { readings, waiver, photoConsent });
       await dataChanged();
       router.back();
     } catch {
@@ -97,6 +106,14 @@ export default function StartCharterScreen() {
           <Choice options={[AGREE]} value={agreed ? AGREE : null} onChange={() => setAgreed(!agreed)} />
           <Field label="Printed name" value={signerName} onChangeText={setSigner} autoCapitalize="words" />
           <SignaturePad strokes={signature.strokes} onChange={(strokes, size) => setSignature({ strokes, ...size })} onDrawing={setDrawing} />
+        </Card>
+      )}
+
+      {photoQuestion !== '' && (
+        <Card>
+          <Heading>Photos</Heading>
+          <Body>{photoQuestion}</Body>
+          <Choice options={[YES, NO]} value={photoAnswer} onChange={setPhotoAnswer} />
         </Card>
       )}
 

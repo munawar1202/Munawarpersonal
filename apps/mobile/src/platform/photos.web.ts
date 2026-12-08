@@ -19,6 +19,14 @@ export async function takePhoto(): Promise<SavedPhoto | null> {
   throw new Error(MESSAGES.cameraFailed);
 }
 
+export async function addTripFiles(): Promise<{ saved: SavedPhoto[]; tooBig: number }> {
+  throw new Error(MESSAGES.cameraFailed);
+}
+
+export function discardFile(id: string): void {
+  kept.delete(id);
+}
+
 export async function saveSignature(svg: string): Promise<SavedPhoto> {
   const bytes = new TextEncoder().encode(svg);
   const digest = await crypto.subtle.digest('SHA-256', bytes);

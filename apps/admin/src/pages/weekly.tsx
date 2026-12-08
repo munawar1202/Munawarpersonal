@@ -7,6 +7,7 @@ import { PrivatePhoto } from '../components/private-photo'
 import { PageHeader, Stat, Status } from '../components/ui'
 import { dateTime, day, dayHours, isoDay, mondayOf, money, shiftDay, titleCase } from '../format'
 import type { Checks, DayRow, WeeklyReport } from '../types'
+import { useMe } from '../me'
 import { useApi } from '../use-api'
 
 const PAID_BY: Record<string, string> = { company: 'Business', shared: 'Shared repair', captain: "Captain's own" }
@@ -60,6 +61,7 @@ export function Weekly() {
       setBusy(false)
     }
   }
+  const { isOwner } = useMe()
   const decide = (id: string, decision: 'approved' | 'declined') => act(() => api.post(`/admin/expenses/${id}/approval`, { decision }))
   const deposited = (id: string, value: boolean) => act(() => api.post(`/admin/payments/${id}/deposited`, { deposited: value }))
 
@@ -192,7 +194,7 @@ export function Weekly() {
                       <td className="td num font-semibold">{money(p.amount_cents)}</td>
                       <td className="td text-right">
                         <label className="inline-flex items-center gap-2 text-sm">
-                          <input type="checkbox" checked={p.deposited} disabled={busy} onChange={(e) => void deposited(p.id, e.target.checked)} />
+                          <input type="checkbox" checked={p.deposited} disabled={busy || !isOwner} onChange={(e) => void deposited(p.id, e.target.checked)} />
                           Deposited
                         </label>
                       </td>
@@ -221,7 +223,8 @@ export function Weekly() {
                         {e.estimate_photo_id && <span className="mr-2 inline-block align-middle"><PrivatePhoto mediaId={e.estimate_photo_id} label="Estimate" className="h-14 w-14" /></span>}
                         {e.approval === 'approved' && <Flag tone="green">Approved</Flag>}
                         {e.approval === 'declined' && <Flag>Declined</Flag>}
-                        {e.needs_approval && e.approval === null && (
+                        {e.needs_approval && e.approval === null && !isOwner && <Flag tone="amber">Waiting for the owner</Flag>}
+                        {e.needs_approval && e.approval === null && isOwner && (
                           <>
                             <button className="btn btn-primary mr-2" disabled={busy} onClick={() => void decide(e.id, 'approved')}>Approve</button>
                             <button className="btn btn-danger" disabled={busy} onClick={() => void decide(e.id, 'declined')}>Decline</button>
@@ -235,14 +238,14 @@ export function Weekly() {
             )}
           </Section>
 
-          {checks.data && <MoneyChecks checks={checks.data} onDeposited={(id) => void deposited(id, true)} busy={busy} />}
+          {checks.data && <MoneyChecks checks={checks.data} onDeposited={isOwner ? (id) => void deposited(id, true) : null} busy={busy} />}
         </div>
       )}
     </>
   )
 }
 
-function MoneyChecks({ checks, onDeposited, busy }: { checks: Checks; onDeposited: (id: string) => void; busy: boolean }) {
+function MoneyChecks({ checks, onDeposited, busy }: { checks: Checks; onDeposited: ((id: string) => void) | null; busy: boolean }) {
   const { shared_repairs: repairs, set_aside: setAside, cash_not_deposited: waiting } = checks
   return (
     <Section title="Running checks" note="Not tied to this week. Rules that are not set in Settings show plain totals.">
@@ -277,7 +280,7 @@ function MoneyChecks({ checks, onDeposited, busy }: { checks: Checks; onDeposite
                 <td className="td">{dateTime(p.received_at)}</td>
                 <td className="td num font-semibold">{money(p.amount_cents)}</td>
                 <td className="td">{p.overdue && <Flag>Late</Flag>}</td>
-                <td className="td text-right"><button className="btn btn-secondary" disabled={busy} onClick={() => onDeposited(p.id)}>Mark deposited</button></td>
+                <td className="td text-right">{onDeposited && <button className="btn btn-secondary" disabled={busy} onClick={() => onDeposited(p.id)}>Mark deposited</button>}</td>
               </tr>
             ))}
           </tbody>

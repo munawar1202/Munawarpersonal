@@ -37,7 +37,11 @@ _PICTURES = {
     "receipt": _png(240, 320, (250, 250, 245), (225, 225, 215)),
     "engine_meter": _png(320, 240, (30, 40, 50), (60, 80, 100)),
     "signature": _png(320, 120, (255, 255, 255), (235, 240, 250)),
+    "trip_sea": _png(480, 480, (40, 120, 170), (70, 160, 200)),
+    "trip_sunset": _png(480, 480, (240, 150, 80), (250, 190, 120)),
 }
+# Recent trips get a few trip photos, each with a different answer to the photo question.
+_TRIP_PHOTO_ANSWERS = {9: True, 5: False, 2: None}
 
 
 def _sample_device(db: Session) -> models.Device | None:
@@ -75,9 +79,9 @@ def load(db: Session) -> None:
         db.add(row)
         return row
 
-    def photo(kind: str) -> uuid.UUID:
-        content = _PICTURES[kind]
-        row = add(models.Media, kind=kind, content_type="image/png", size_bytes=len(content),
+    def photo(kind: str, picture: str | None = None, charter_id: uuid.UUID | None = None) -> uuid.UUID:
+        content = _PICTURES[picture or kind]
+        row = add(models.Media, kind=kind, charter_id=charter_id, content_type="image/png", size_bytes=len(content),
                   sha256=hashlib.sha256(content).hexdigest(), upload_status="uploaded", uploaded_at=now)
         row.s3_key = storage.media_key(row.id)
         storage.s3.put_object(Bucket=settings.s3_bucket, Key=row.s3_key, Body=content, ContentType="image/png")
@@ -125,6 +129,10 @@ def load(db: Session) -> None:
             if rng.random() < 0.7:
                 add(models.Expense, charter_id=trip.id, category=category, amount_cents=rng.randint(low, high),
                     vendor="Sample Bait & Tackle", payment_method="cash", spent_at=start - timedelta(minutes=50), notes="")
+        if days_ago in _TRIP_PHOTO_ANSWERS:
+            trip.photo_consent = _TRIP_PHOTO_ANSWERS[days_ago]
+            for picture in ("trip_sea", "trip_sunset", "trip_sea"):
+                photo("trip_photo", picture, trip.id)
         add(models.Signoff, charter_id=trip.id, kind="completion", signer_name=customer.name,
             signature_photo_id=photo("signature"), rating=rng.choice([5, 5, 5, 4, 4, 3]),
             comment=rng.choice(["Great day on the water.", "Caught our limit!", "Kids loved it.", ""]),

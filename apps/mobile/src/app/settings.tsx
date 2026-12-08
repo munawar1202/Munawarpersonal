@@ -4,7 +4,7 @@ import { ScrollView, Switch, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/big-button';
 import { SyncBadge } from '@/components/sync-badge';
-import { setLockEnabled, startSigningIn, syncNow, useAppState } from '@/state/app-store';
+import { setLockEnabled, setVideosOnMobileData, startSigningIn, syncNow, useAppState } from '@/state/app-store';
 import { colors } from '@/theme/colors';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -25,7 +25,7 @@ const Value = ({ children }: { children: ReactNode }) => (
 const card = { backgroundColor: colors.surface, borderRadius: 24, borderCurve: 'continuous', paddingHorizontal: 20, paddingVertical: 8 } as const;
 
 export default function SettingsScreen() {
-  const { pairing, lockEnabled, canLock, sync, lockedOut } = useAppState();
+  const { pairing, lockEnabled, canLock, sync, lockedOut, videosOnMobileData } = useAppState();
   const lastSynced = sync.lastSyncedAt
     ? new Date(sync.lastSyncedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
     : 'Never';
@@ -41,6 +41,15 @@ export default function SettingsScreen() {
             This phone has no passcode or Face ID set up, so the app cannot lock. Set one in the iPhone&apos;s Settings.
           </Text>
         )}
+      </View>
+
+      <View style={card}>
+        <Row label="Upload trip videos over mobile data">
+          <Switch value={videosOnMobileData} onValueChange={(value) => void setVideosOnMobileData(value)} />
+        </Row>
+        <Text style={{ color: colors.textMuted, fontSize: 14, paddingBottom: 12 }}>
+          Off: videos wait for Wi-Fi, so they do not use up your data plan. Photos always upload.
+        </Text>
       </View>
 
       <View style={{ gap: 12 }}>

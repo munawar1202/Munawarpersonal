@@ -3,6 +3,8 @@ export const DATABASE_NAME = 'capt-cody.db';
 export const META_SYNC_CURSOR = 'sync_cursor';
 export const META_SETTINGS = 'settings';
 export const META_LAST_SYNCED_AT = 'last_synced_at';
+/** '1' when Cody lets trip videos upload over mobile data, not just Wi-Fi. */
+export const META_VIDEOS_ON_MOBILE_DATA = 'videos_on_mobile_data';
 
 export const PUSH_BATCH_SIZE = 200;
 export const PULL_PAGE_SIZE = 500;
@@ -44,6 +46,9 @@ export const DEFAULT_SETTINGS = {
   shared_expense_approval_cents: 0,
   receipts_required: true,
   change_reasons: ['Customer asked', 'Weather', 'Boat or engine problem', 'Captain unavailable', 'No-show', 'Other'],
+  // The owner's own wording for asking whether trip photos may be used. Empty = the question is not shown.
+  photo_consent_text: '',
+  photo_consent_version: 0,
 };
 
 export const DAY_KIND = { project: 'project', maintenance: 'maintenance', off: 'off' } as const;
@@ -71,7 +76,7 @@ export const CHANGED_ON_PHONE = 'phone';
 export const PAYMENT_KIND = { deposit: 'deposit', balance: 'balance', tip: 'tip', refund: 'refund' } as const;
 export const READING_PHASE = { start: 'start', end: 'end' } as const;
 export const SIGNOFF_KIND = { waiver: 'waiver', completion: 'completion' } as const;
-export const MEDIA_KIND = { enginePhoto: 'engine_photo', receipt: 'receipt', signature: 'signature', estimate: 'estimate', refundProof: 'refund_proof' } as const;
+export const MEDIA_KIND = { enginePhoto: 'engine_photo', receipt: 'receipt', signature: 'signature', estimate: 'estimate', refundProof: 'refund_proof', tripPhoto: 'trip_photo', tripVideo: 'trip_video' } as const;
 export const UPLOAD_STATUS = { pending: 'pending', uploaded: 'uploaded', missing: 'missing' } as const;
 
 /** The server refuses amounts above this (services/api/app/schemas.py). */
@@ -87,6 +92,13 @@ export const PHOTO_MAX_WIDTH = 1600;
 export const PHOTO_JPEG_QUALITY = 0.6;
 export const PHOTO_CONTENT_TYPE = 'image/jpeg';
 export const SIGNATURE_CONTENT_TYPE = 'image/svg+xml';
+/** Trip photos are for social media, so they keep far more detail than receipts. */
+export const TRIP_PHOTO_MAX_WIDTH = 3000;
+export const TRIP_PHOTO_JPEG_QUALITY = 0.85;
+export const VIDEO_MAX_SECONDS = 60;
+export const VIDEO_CONTENT_TYPES: Record<string, string> = { mov: 'video/quicktime', mp4: 'video/mp4', m4v: 'video/mp4' };
+/** The server refuses bigger files (services/api/app/storage.py). */
+export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 export const MEDIA_FOLDER = 'media';
 
 /** Times offered when scheduling a charter: every half hour from 4 am to 9 pm. */

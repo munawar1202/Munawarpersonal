@@ -209,6 +209,12 @@ function SettingsForm({ initial }: { initial: AppSettings }) {
           value={form.waiver_text} onChange={(e) => change({ waiver_text: e.target.value })} />
         <p className="text-xs text-slate-500">Wording version {form.waiver_version}. It goes up each time the wording changes, and each signature records the version signed.</p>
       </Section>
+
+      <Section title="Photo permission" hint="When filled in, the phone asks the customer this before the trip starts and records Yes or No with the trip. The Photos & videos page then shows which trips are OK to post. Leave it empty to not ask.">
+        <textarea className="input h-32 font-normal" placeholder="Your own wording, for example from your lawyer or insurer."
+          value={form.photo_consent_text} onChange={(e) => change({ photo_consent_text: e.target.value })} />
+        <p className="text-xs text-slate-500">Wording version {form.photo_consent_version}. It goes up each time the wording changes, and each answer records the version shown.</p>
+      </Section>
     </form>
   )
 }

@@ -21,7 +21,7 @@ export const SYNCED_TABLES: Record<string, { columns: Record<string, ColumnType>
       ...BASE, customer_id: 'text', scheduled_start: 'time', scheduled_end: 'time', actual_start: 'time',
       actual_end: 'time', trip_type: 'text', party_size: 'int', price_cents: 'int', status: 'text', source: 'text',
       external_id: 'text', external_payload: 'json', notes: 'text', locked_at: 'time', booking_ref: 'text',
-      cancel_reason: 'text', cancel_note: 'text', cancelled_at: 'time',
+      cancel_reason: 'text', cancel_note: 'text', cancelled_at: 'time', photo_consent: 'bool', photo_consent_version: 'int',
     },
   },
   payments: {
@@ -44,7 +44,7 @@ export const SYNCED_TABLES: Record<string, { columns: Record<string, ColumnType>
     },
   },
   media: {
-    columns: { ...BASE, kind: 'text', content_type: 'text', size_bytes: 'int', sha256: 'text' },
+    columns: { ...BASE, kind: 'text', charter_id: 'text', content_type: 'text', size_bytes: 'int', sha256: 'text' },
     // The server decides these; the phone stores them but never sends them.
     serverOnly: { upload_status: 'text', uploaded_at: 'time' },
   },
@@ -65,7 +65,8 @@ const SQL_TYPE: Record<ColumnType, string> = { text: 'TEXT', time: 'TEXT', json:
 
 /** Columns added after the first build shipped. The first migration must not create them; a later one adds them. */
 const ADDED_LATER: Record<string, string[]> = {
-  charters: ['price_cents', 'booking_ref', 'cancel_reason', 'cancel_note', 'cancelled_at'],
+  charters: ['price_cents', 'booking_ref', 'cancel_reason', 'cancel_note', 'cancelled_at', 'photo_consent', 'photo_consent_version'],
+  media: ['charter_id'],
   payments: ['note', 'photo_id'],
   expenses: ['paid_by', 'needs_approval', 'estimate_photo_id', 'work_day_id', 'approval', 'approval_at'],
   work_days: ['hours'],
@@ -129,6 +130,12 @@ const MIGRATIONS: string[] = [
     'ALTER TABLE payments ADD COLUMN photo_id TEXT;',
   ].join('\n'),
   'ALTER TABLE work_days ADD COLUMN hours REAL;',
+  [
+    'ALTER TABLE media ADD COLUMN charter_id TEXT;',
+    'CREATE INDEX media_charter ON media (charter_id);',
+    'ALTER TABLE charters ADD COLUMN photo_consent INTEGER;',
+    'ALTER TABLE charters ADD COLUMN photo_consent_version INTEGER;',
+  ].join('\n'),
 ];
 
 /** `upTo` exists so a test can build the database of an older app version and then upgrade it. */

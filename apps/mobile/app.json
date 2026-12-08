@@ -45,9 +45,9 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Capt Cody uses the camera to photograph the engine hour meter and receipts.",
-          "photosPermission": "Capt Cody only uses the camera. It does not read your photo library.",
-          "microphonePermission": "Capt Cody does not record sound. This is only asked if the camera is switched to video."
+          "cameraPermission": "Capt Cody uses the camera for engine hour meter and receipt photos, and for trip photos and videos.",
+          "photosPermission": "Capt Cody lets you add trip photos and videos you already took with the Camera app.",
+          "microphonePermission": "Capt Cody records sound with trip videos."
         }
       ],
       [

@@ -74,6 +74,9 @@ class Charter(Synced, Base):
     cancel_reason: Mapped[str] = mapped_column(String(100), default="", server_default="")
     cancel_note: Mapped[str] = mapped_column(Text, default="", server_default="")
     cancelled_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    # The customer's answer to the owner's photo question at the start of the trip. None = not asked.
+    photo_consent: Mapped[bool | None] = mapped_column(Boolean)
+    photo_consent_version: Mapped[int | None] = mapped_column(Integer)
 
 
 class Payment(Synced, Base):
@@ -178,6 +181,8 @@ class Media(Synced, Base):
     __tablename__ = "media"
 
     kind: Mapped[str] = mapped_column(String(30))
+    # Set for photos and videos of a trip; other photos are linked from their own record instead.
+    charter_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
     content_type: Mapped[str] = mapped_column(String(100))
     size_bytes: Mapped[int] = mapped_column(Integer)
     sha256: Mapped[str] = mapped_column(String(64))
@@ -264,6 +269,11 @@ class AdminUser(Base):
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(Timestamp)
     created_at: Mapped[datetime] = mapped_column(Timestamp, server_default=func.now())
+    # "owner" sees and changes everything; a "member" only sees the areas listed in `permissions`.
+    role: Mapped[str] = mapped_column(String(20), default="owner", server_default="owner")
+    permissions: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
+    name: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    disabled_at: Mapped[datetime | None] = mapped_column(Timestamp)
 
 
 class AdminSession(Base):

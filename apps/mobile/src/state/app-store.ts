@@ -4,10 +4,10 @@ import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { ApiError, createApi, normalizeServerUrl, signIn as requestSignIn } from '@/core/api';
-import { META_LAST_SYNCED_AT, RELOCK_AFTER_MS, SYNC_INTERVAL_MS } from '@/core/constants';
+import { META_LAST_SYNCED_AT, META_VIDEOS_ON_MOBILE_DATA, RELOCK_AFTER_MS, SYNC_INTERVAL_MS } from '@/core/constants';
 import { MESSAGES } from '@/core/messages';
-import { pendingUploadCount, uploadPending } from '@/core/media';
-import { getMeta } from '@/core/meta';
+import { pendingUploadCount, uploadPending, videosWaitingCount } from '@/core/media';
+import { getMeta, setMeta } from '@/core/meta';
 import { failedCount, pendingCount } from '@/core/outbox';
 import { syncOnce } from '@/core/sync';
 import { getDb } from '@/platform/database';
@@ -22,7 +22,9 @@ export type AppStatus = {
   lockEnabled: boolean;
   /** False when the phone has neither a passcode nor Face ID set up, so there is nothing to lock with. */
   canLock: boolean;
-  sync: { pending: number; failed: number; syncing: boolean; error: string | null; lastSyncedAt: string | null };
+  sync: { pending: number; failed: number; syncing: boolean; error: string | null; lastSyncedAt: string | null; videosWaiting: number };
+  /** Off by default: trip videos are big, so they wait for Wi-Fi unless Cody allows mobile data. */
+  videosOnMobileData: boolean;
   /** Bumped whenever local data may have changed, so screens know to re-read it. */
   dataVersion: number;
 };
@@ -33,7 +35,8 @@ let state: AppStatus = {
   lockedOut: false,
   lockEnabled: true,
   canLock: false,
-  sync: { pending: 0, failed: 0, syncing: false, error: null, lastSyncedAt: null },
+  sync: { pending: 0, failed: 0, syncing: false, error: null, lastSyncedAt: null, videosWaiting: 0 },
+  videosOnMobileData: false,
   dataVersion: 0,
 };
 
@@ -56,14 +59,27 @@ export function useAppState(): AppStatus {
 
 async function refreshCounts() {
   const db = await getDb();
-  const [records, photos, failed, lastSyncedAt] = await Promise.all([
+  const [records, photos, failed, lastSyncedAt, videosWaiting, mobileData] = await Promise.all([
     pendingCount(db),
     pendingUploadCount(db),
     failedCount(db),
     getMeta(db, META_LAST_SYNCED_AT),
+    videosWaitingCount(db),
+    getMeta(db, META_VIDEOS_ON_MOBILE_DATA),
   ]);
   // A photo whose file has not reached the server is "waiting to sync" just like a record.
-  set({ sync: { ...state.sync, pending: records + photos, failed, lastSyncedAt } });
+  set({ sync: { ...state.sync, pending: records + photos, failed, lastSyncedAt, videosWaiting }, videosOnMobileData: mobileData === '1' });
+}
+
+async function videosMayUpload(): Promise<boolean> {
+  if (state.videosOnMobileData) return true;
+  return (await Network.getNetworkStateAsync()).type === Network.NetworkStateType.WIFI;
+}
+
+export async function setVideosOnMobileData(allowed: boolean): Promise<void> {
+  await setMeta(await getDb(), META_VIDEOS_ON_MOBILE_DATA, allowed ? '1' : '0');
+  set({ videosOnMobileData: allowed });
+  if (allowed) void syncNow();
 }
 
 let syncInFlight: Promise<void> | null = null;
@@ -89,7 +105,7 @@ export function syncNow(): Promise<void> {
       const api = createApi(serverUrl, token);
       pulled = (await syncOnce(db, api)).pulled;
       // Records first, then the photo files they describe.
-      await uploadPending(db, api, mediaFiles);
+      await uploadPending(db, api, mediaFiles, { videos: await videosMayUpload() });
     } catch (failure) {
       if (failure instanceof ApiError && failure.lockedOut) set({ lockedOut: true });
       error = failure instanceof ApiError ? failure.message : MESSAGES.genericFailure;

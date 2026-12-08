@@ -11,7 +11,8 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 
 from .. import models, schemas
-from ..deps import CurrentAdminSession, Db, utcnow
+from ..access import Owner
+from ..deps import Db, utcnow
 from ..server_records import customer_for as _customer_for
 from ..server_records import stamp as _stamp
 from ..sync import as_dict
@@ -58,7 +59,7 @@ def _log(db: Db, trip: models.Charter, kind: str, reason: str = "", note: str = 
 
 
 @router.post("/charters", status_code=201, summary="Add a charter; the phone gets it on its next sync")
-def add_charter(body: schemas.CharterAdminIn, db: Db, session: CurrentAdminSession) -> dict[str, Any]:
+def add_charter(body: schemas.CharterAdminIn, db: Db, owner: Owner) -> dict[str, Any]:
     now = utcnow()
     trip = models.Charter(id=uuid.uuid4(), created_at=now, status=SCHEDULED, source=BACK_OFFICE)
     _apply(trip, body, _customer_for(db, body.customer_name, body.customer_phone))
@@ -69,7 +70,7 @@ def add_charter(body: schemas.CharterAdminIn, db: Db, session: CurrentAdminSessi
 
 
 @router.put("/charters/{charter_id}", summary="Change a charter that has not been signed off. Moving it needs a reason.")
-def change_charter(charter_id: uuid.UUID, body: schemas.CharterAdminIn, db: Db, session: CurrentAdminSession) -> dict[str, Any]:
+def change_charter(charter_id: uuid.UUID, body: schemas.CharterAdminIn, db: Db, owner: Owner) -> dict[str, Any]:
     trip = _editable(db, charter_id)
     moved = trip.scheduled_start != body.scheduled_start
     if moved and trip.source == WIX:
@@ -86,7 +87,7 @@ def change_charter(charter_id: uuid.UUID, body: schemas.CharterAdminIn, db: Db, 
 
 
 @router.post("/charters/{charter_id}/cancel", summary="Cancel a charter with a reason; it stays on the calendar")
-def cancel_charter(charter_id: uuid.UUID, body: schemas.CancelIn, db: Db, session: CurrentAdminSession) -> dict[str, Any]:
+def cancel_charter(charter_id: uuid.UUID, body: schemas.CancelIn, db: Db, owner: Owner) -> dict[str, Any]:
     trip = _editable(db, charter_id)
     if trip.source == WIX:
         raise HTTPException(409, IN_WIX.format("Cancel"))
@@ -100,7 +101,7 @@ def cancel_charter(charter_id: uuid.UUID, body: schemas.CancelIn, db: Db, sessio
 
 
 @router.post("/charters/{charter_id}/restore", summary="Put a cancelled charter back on the calendar")
-def restore_charter(charter_id: uuid.UUID, db: Db, session: CurrentAdminSession) -> dict[str, Any]:
+def restore_charter(charter_id: uuid.UUID, db: Db, owner: Owner) -> dict[str, Any]:
     trip = _editable(db, charter_id)
     if trip.status != CANCELLED:
         raise HTTPException(409, "Only a cancelled charter can be put back.")
@@ -114,7 +115,7 @@ def restore_charter(charter_id: uuid.UUID, db: Db, session: CurrentAdminSession)
 
 
 @router.post("/charters/{charter_id}/refunds", status_code=201, summary="Record money paid back to the customer")
-def record_refund(charter_id: uuid.UUID, body: schemas.RefundIn, db: Db, session: CurrentAdminSession) -> dict[str, Any]:
+def record_refund(charter_id: uuid.UUID, body: schemas.RefundIn, db: Db, owner: Owner) -> dict[str, Any]:
     """Record-only: the money itself goes back through Wix, Zelle, cash or however it was paid."""
     trip = db.get(models.Charter, charter_id)
     if trip is None or trip.deleted_at is not None:
@@ -131,7 +132,7 @@ def record_refund(charter_id: uuid.UUID, body: schemas.RefundIn, db: Db, session
 
 
 @router.post("/expenses/{expense_id}/approval", summary="Approve or decline a repair that needed approval")
-def decide_expense(expense_id: uuid.UUID, body: schemas.ApprovalIn, db: Db, session: CurrentAdminSession) -> dict[str, Any]:
+def decide_expense(expense_id: uuid.UUID, body: schemas.ApprovalIn, db: Db, owner: Owner) -> dict[str, Any]:
     expense = db.get(models.Expense, expense_id, with_for_update=True)
     if expense is None or expense.deleted_at is not None:
         raise HTTPException(404, "No such expense.")
@@ -143,7 +144,7 @@ def decide_expense(expense_id: uuid.UUID, body: schemas.ApprovalIn, db: Db, sess
 
 
 @router.post("/payments/{payment_id}/deposited", summary="Mark dock cash as seen in the bank, or undo that")
-def mark_deposited(payment_id: uuid.UUID, body: schemas.DepositIn, db: Db, session: CurrentAdminSession) -> dict[str, Any]:
+def mark_deposited(payment_id: uuid.UUID, body: schemas.DepositIn, db: Db, owner: Owner) -> dict[str, Any]:
     payment = db.get(models.Payment, payment_id, with_for_update=True)
     if payment is None or payment.deleted_at is not None:
         raise HTTPException(404, "No such payment.")

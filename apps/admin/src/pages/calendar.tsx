@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { CharterForm } from '../components/charter-form'
 import { PageHeader, Status } from '../components/ui'
 import { isoDay, time, titleCase } from '../format'
 import type { CalendarCharter, DayRow, DaysReport } from '../types'
+import { useMe } from '../me'
 import { useApi } from '../use-api'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -44,6 +45,10 @@ export function Calendar() {
   const [first, setFirst] = useState(() => monthStart(isoDay()))
   const [reload, setReload] = useState(0)
   const [editing, setEditing] = useState<{ charter?: CalendarCharter; day?: string } | null>(null)
+  const { isOwner, can } = useMe()
+  const navigate = useNavigate()
+  // Only the owner changes charters here; others with Charters open the charter's page instead.
+  const open = (charter: CalendarCharter) => (isOwner ? setEditing({ charter }) : can('charters') && navigate(`/charters/${charter.id}`))
   const last = monthEnd(first)
   const { data, error, loading } = useApi<DaysReport>('/admin/reports/days', { start: first, end: last }, reload)
   const today = isoDay()
@@ -62,7 +67,7 @@ export function Calendar() {
         <span className="min-w-40 pb-2 text-center text-base font-semibold">{title}</span>
         <button className="btn btn-secondary" onClick={() => step(1)} aria-label="Next month">›</button>
         <button className="btn btn-secondary" onClick={() => setFirst(monthStart(today))}>Today</button>
-        <button className="btn btn-primary" onClick={() => setEditing({ day: today })}>Add charter</button>
+        {isOwner && <button className="btn btn-primary" onClick={() => setEditing({ day: today })}>Add charter</button>}
       </PageHeader>
 
       <div className="mb-4 flex flex-wrap gap-3 text-xs text-slate-600">
@@ -92,18 +97,20 @@ export function Calendar() {
                     <span className={`text-xs font-semibold tabular-nums ${row.date === today ? 'rounded-full bg-navy-700 px-1.5 text-white' : 'text-slate-500'}`}>
                       {Number(row.date.slice(8))}
                     </span>
-                    <button className="rounded px-1 text-xs font-semibold text-navy-700 opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 focus:opacity-100"
-                      onClick={() => setEditing({ day: row.date })} aria-label={`Add a charter on ${row.date}`}>
-                      + Add
-                    </button>
+                    {isOwner && (
+                      <button className="rounded px-1 text-xs font-semibold text-navy-700 opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 focus:opacity-100"
+                        onClick={() => setEditing({ day: row.date })} aria-label={`Add a charter on ${row.date}`}>
+                        + Add
+                      </button>
+                    )}
                   </div>
                   <div className="space-y-1">
                     {row.charters.map((charter) => (
                       <button key={charter.id}
-                        onClick={() => setEditing({ charter })}
+                        onClick={() => open(charter)}
                         title={`${charter.source === 'wix' ? 'Booked on Wix. ' : ''}${charter.locked ? 'Signed off: open the charter page' : 'Change this charter'}`}
                         className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-xs font-medium transition-transform duration-150 ease-out active:scale-[0.97] ${CHARTER_STYLE[charter.status] ?? ''}`}>
-                        {time(charter.start)} {charter.customer_name || 'Walk-up'}
+                        {time(charter.start)} {charter.customer_name || (can('customers') ? 'Walk-up' : titleCase(charter.trip_type))}
                         {!charter.booking_ref && charter.status !== 'cancelled' && <span className="ml-1 text-red-600" title="No booking number">•</span>}
                       </button>
                     ))}

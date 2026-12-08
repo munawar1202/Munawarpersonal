@@ -6,6 +6,7 @@ import { PrivatePhoto } from '../components/private-photo'
 import { Stars, Stat, Status } from '../components/ui'
 import { dateTime, money, titleCase } from '../format'
 import type { CharterDetail as Detail } from '../types'
+import { useMe } from '../me'
 import { useApi } from '../use-api'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -23,6 +24,7 @@ export function CharterDetail() {
   const { id } = useParams()
   const [reload, setReload] = useState(0)
   const { data, error, loading } = useApi<Detail>(`/admin/charters/${id}`, {}, reload)
+  const { isOwner, can } = useMe()
 
   if (!data) {
     return (
@@ -43,7 +45,7 @@ export function CharterDetail() {
       <div>
         <Link to="/charters" className="text-sm font-semibold text-navy-700 hover:underline">← All charters</Link>
         <h1 className="mt-2 text-2xl font-bold tracking-tight">
-          {customer?.name ?? 'Walk-up'} · {titleCase(charter.trip_type)}
+          {customer?.name ?? (can('customers') ? 'Walk-up' : 'Charter')} · {titleCase(charter.trip_type)}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           {dateTime(charter.scheduled_start ?? charter.actual_start)} · {titleCase(charter.status)}
@@ -62,7 +64,7 @@ export function CharterDetail() {
             {[customer.phone, customer.email].filter(Boolean).join(' · ')}
           </p>
         )}
-        {charter.price_cents !== null && (
+        {can('money') && charter.price_cents !== null && (
           <p className="mt-1 text-sm text-slate-600">
             Trip price {money(charter.price_cents)} · Still owed{' '}
             {money(Math.max(0, charter.price_cents - summary.revenue_cents))}
@@ -70,15 +72,15 @@ export function CharterDetail() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {can('money') && <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Revenue" value={money(summary.revenue_cents)} />
         <Stat label="Tip" value={money(summary.tip_cents)} />
         <Stat label="Expenses" value={money(summary.expense_cents)} />
         <Stat label="Net" value={money(summary.net_cents)} tone={summary.net_cents >= 0 ? 'good' : 'bad'} />
-      </div>
+      </div>}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Section title="Payments">
+        {can('money') && <Section title="Payments">
           {payments.length === 0 ? <Empty>No payments recorded.</Empty> : (
             <ul className="divide-y divide-slate-100">
               {payments.map((p) => (
@@ -95,10 +97,10 @@ export function CharterDetail() {
               ))}
             </ul>
           )}
-          {charter.source === 'wix'
+          {isOwner && (charter.source === 'wix'
             ? <p className="mt-4 text-xs text-slate-500">Booked on Wix: refund it in Wix and the refund comes in at the next Wix check.</p>
-            : <RefundForm charterId={charter.id} suggestedCents={Math.max(0, kept - payments.filter((p) => p.kind === 'refund').reduce((sum, p) => sum + p.amount_cents, 0))} onDone={() => setReload((count) => count + 1)} />}
-        </Section>
+            : <RefundForm charterId={charter.id} suggestedCents={Math.max(0, kept - payments.filter((p) => p.kind === 'refund').reduce((sum, p) => sum + p.amount_cents, 0))} onDone={() => setReload((count) => count + 1)} />)}
+        </Section>}
 
         <Section title="Cancellations and moves">
           <ChangeHistory events={events} />
@@ -126,7 +128,7 @@ export function CharterDetail() {
           )}
         </Section>
 
-        <Section title="Expenses on this trip">
+        {can('expenses') && <Section title="Expenses on this trip">
           {expenses.length === 0 ? <Empty>No expenses linked to this trip.</Empty> : (
             <ul className="divide-y divide-slate-100">
               {expenses.map((e) => (
@@ -144,7 +146,7 @@ export function CharterDetail() {
               ))}
             </ul>
           )}
-        </Section>
+        </Section>}
 
         <Section title="Customer sign-off">
           {signoffs.length === 0 ? <Empty>The customer has not signed anything yet.</Empty> : (
