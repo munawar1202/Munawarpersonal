@@ -30,6 +30,10 @@ def media_key(media_id: uuid.UUID) -> str:
     return f"media/{media_id}"
 
 
+def post_file_key(post_id: uuid.UUID, file_id: uuid.UUID) -> str:
+    return f"posts/{post_id}/{file_id}"
+
+
 def ping() -> None:
     s3.head_bucket(Bucket=settings.s3_bucket)
 
@@ -62,3 +66,19 @@ def stored_fingerprint(key: str, limit: int) -> tuple[int, str] | None:
             break
         digest.update(chunk)
     return size, digest.hexdigest()
+
+
+def stored_size(key: str) -> int | None:
+    """Size of what is in storage, or None if nothing is there. For uploads from a browser, which sends no checksum."""
+    try:
+        return s3.head_object(Bucket=settings.s3_bucket, Key=key)["ContentLength"]
+    except ClientError as error:
+        if error.response["Error"]["Code"] in ("NoSuchKey", "404", "NotFound"):
+            return None
+        raise
+
+
+def allow_browser_uploads(origins: list[str]) -> None:
+    """Lets the back office, at these web addresses, upload post files straight to storage. Run once per bucket."""
+    rule = {"AllowedOrigins": origins, "AllowedMethods": ["PUT", "GET"], "AllowedHeaders": ["*"], "MaxAgeSeconds": 3600}
+    s3.put_bucket_cors(Bucket=settings.s3_bucket, CORSConfiguration={"CORSRules": [rule]})

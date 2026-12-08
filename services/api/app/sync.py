@@ -30,6 +30,13 @@ SYNCED: dict[str, tuple[type[models.Synced], type[schemas.SyncedIn]]] = {
     "signoffs": (models.Signoff, schemas.SignoffIn),
     "work_days": (models.WorkDay, schemas.WorkDayIn),
     "charter_events": (models.CharterEvent, schemas.CharterEventIn),
+    "post_updates": (models.PostUpdate, schemas.PostUpdateIn),
+}
+
+# Written only by the server (the back office); phones receive them but cannot send them.
+PULL_ONLY: dict[str, type[models.Synced]] = {
+    "posts": models.Post,
+    "post_files": models.PostFile,
 }
 
 MAX_PUSH_RECORDS = 2000
@@ -127,7 +134,7 @@ def as_dict(row: Any) -> dict[str, Any]:
 
 def pull(db: Session, cursor: int, limit: int) -> dict[str, Any]:
     found: list[tuple[int, str, Any]] = []
-    for table, model in [(name, pair[0]) for name, pair in SYNCED.items()] + [("settings", models.Settings)]:
+    for table, model in [(name, pair[0]) for name, pair in SYNCED.items()] + list(PULL_ONLY.items()) + [("settings", models.Settings)]:
         rows = db.scalars(
             select(model).where(model.server_seq > cursor).order_by(model.server_seq).limit(limit + 1)
         )

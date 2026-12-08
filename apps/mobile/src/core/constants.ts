@@ -101,6 +101,22 @@ export const VIDEO_CONTENT_TYPES: Record<string, string> = { mov: 'video/quickti
 export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 export const MEDIA_FOLDER = 'media';
 
+export const PLATFORM = { instagram: 'instagram', facebook: 'facebook', tiktok: 'tiktok' } as const;
+export type Platform = (typeof PLATFORM)[keyof typeof PLATFORM];
+/** Web addresses that open each app when it is installed (the website otherwise). */
+export const PLATFORM_LINKS: Record<Platform, string> = {
+  instagram: 'https://www.instagram.com/',
+  facebook: 'https://www.facebook.com/',
+  tiktok: 'https://www.tiktok.com/',
+};
+export const POST_STATUS = { waiting: 'waiting', posted: 'posted', cantPost: 'cant_post' } as const;
+export type PostStatus = (typeof POST_STATUS)[keyof typeof POST_STATUS];
+/** Post files are downloaded here, saved to Photos, then deleted. */
+export const POST_DOWNLOAD_FOLDER = 'post-files';
+export const POST_FILE_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'video/mp4': 'mp4', 'video/quicktime': 'mov',
+};
+
 /** Times offered when scheduling a charter: every half hour from 4 am to 9 pm. */
 export const SCHEDULE_FIRST_MINUTE = 4 * 60;
 export const SCHEDULE_LAST_MINUTE = 21 * 60;

@@ -11,7 +11,7 @@ import { useApi } from '../use-api'
 const MIN_PASSWORD = 12
 const AREAS = Object.keys(AREA_LABELS) as Area[]
 const PRESETS: { label: string; areas: Area[] }[] = [
-  { label: 'Marketing agency', areas: ['content'] },
+  { label: 'Marketing agency', areas: ['content', 'posts'] },
   { label: 'Captain', areas: ['calendar', 'charters', 'expenses', 'content'] },
 ]
 
@@ -130,7 +130,7 @@ export function People() {
         {!adding && <button className="btn btn-primary" onClick={() => setAdding(true)}>Add a person</button>}
       </PageHeader>
       <p className="mb-6 max-w-3xl text-sm text-slate-600">
-        Everyone gets their own sign-in. Tick what each person can see. Only you can change anything, add people or open Settings.
+        Everyone gets their own sign-in. Tick what each person can see. Apart from posts for Cody, only you can change anything, add people or open Settings.
         Cody&apos;s phone login is separate, under Phone app.
       </p>
       {problem && <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{problem}</p>}

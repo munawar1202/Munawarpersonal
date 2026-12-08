@@ -107,6 +107,11 @@ One line per decision, with the reason. Newest at the bottom.
 | 2026-12-07 | Six areas: calendar and work days, charters, customer contact details, money and reports, expenses, photos and videos. Presets "Marketing agency" (photos only) and "Captain" (calendar, charters, expenses, photos). | Matches how the owner thinks about the business; presets save ticking. |
 | 2026-12-07 | The server checks every request; without customer details names show blank, without money every amount and payment is hidden. Exports, Settings, Phone app, Wix and People are owner only. | Hiding a menu item is not security; a member must not get data by typing an address. |
 | 2026-12-07 | Back office passwords need 12+ characters; switching someone off signs them out at once. Cody's phone login stays separate. | A shared business back office needs stronger passwords than a phone PIN; the phone login works offline. |
+| 2026-12-08 | Post jobs: the back office writes the job and its files; the phone only receives them and sends back Cody's answer as a separate record (posted, can't post, back on the list), the latest one counting. | An agency edit and Cody's answer can never overwrite each other, even after days offline. |
+| 2026-12-08 | A new "Posts for Cody" area lets a member create, change and remove post jobs; it is in the Marketing agency preset. Adding trip photos to a job also needs the Photos & videos area. | The agency needs to act, not just look, but only on posts. |
+| 2026-12-08 | Trip photos from a trip where the customer said no cannot be added to a post. | Respects the customer's answer without relying on someone noticing the label. |
+| 2026-12-08 | The phone saves a job's files to Photos and copies the caption, then opens the app by its web address; Cody picks the photos and pastes. Files download only when he taps "Get ready to post". | Instagram, Facebook and TikTok do not let another app post for him or fill in the caption; downloading on demand saves his space and data. |
+| 2026-12-08 | The back office uploads post files straight to storage with a short-lived link; storage must allow the back office's address (one-time setup). | Large videos never pass through the server. |
 
 ## Known limits (accepted for now)
 
@@ -127,7 +132,8 @@ One line per decision, with the reason. Newest at the bottom.
 - Wrong sign-ins are limited per login, not per network address: someone could try many different user IDs. Add a per-address limit at hosting time.
 - The old pairing-codes table is still in the database, unused. Drop it in a later clean-up.
 - A login cannot be deleted, only turned off.
-- Members can look but not leave notes or upload edited content back yet (next milestone).
+- Saved post files stay in Cody's Photos after posting; he deletes them there if he wants.
+- A post job's files cannot be reordered after sending; remove and add them again.
 - "Cash" on the reports means payments whose method is named cash. Renaming that method in Settings stops them being tracked.
 - The back office cannot yet edit a customer's phone number on its own, only through a charter.
 

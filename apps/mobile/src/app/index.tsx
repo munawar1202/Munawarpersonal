@@ -10,6 +10,8 @@ import { WeekCard } from '@/components/week-card';
 import { dayBounds, dayKey } from '@/core/calendar';
 import { listCharters } from '@/core/charters';
 import { CHARTER_STATUS } from '@/core/constants';
+import { postsWaiting } from '@/core/messages';
+import { waitingPostsCount } from '@/core/posts';
 import { longDayLabel } from '@/core/format';
 import { deps } from '@/platform/database';
 import { useLocal } from '@/state/use-local';
@@ -18,6 +20,7 @@ import { colors } from '@/theme/colors';
 export default function HomeScreen() {
   const todayKey = dayKey(deps.now());
   const today = useLocal((db) => listCharters(db, ...dayBounds(deps.now())), [todayKey]);
+  const postsToDo = useLocal(waitingPostsCount, []);
   const hasCharterToday = (today ?? []).some((charter) => charter.status !== CHARTER_STATUS.cancelled);
 
   return (
@@ -32,6 +35,10 @@ export default function HomeScreen() {
 
       <TodayCard hasCharterToday={hasCharterToday} />
 
+      {Boolean(postsToDo) && (
+        <BigButton label={postsWaiting(postsToDo ?? 0)} color={colors.project} onPress={() => router.push('/posts')} size="regular" />
+      )}
+
       <View style={{ gap: 12 }}>
         <BigButton label="New Charter" color={colors.brand} onPress={() => router.push('/charter/new')} size="regular" />
         <BigButton label="Add Expense" color={colors.brand} onPress={() => router.push('/expense/new')} size="regular" />
@@ -44,6 +51,7 @@ export default function HomeScreen() {
 
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
         <TextLink label="Expenses" onPress={() => router.push('/expenses')} />
+        <TextLink label="Posts" onPress={() => router.push('/posts')} />
         <TextLink label="Settings" onPress={() => router.push('/settings')} />
       </View>
     </Screen>

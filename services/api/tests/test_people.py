@@ -46,6 +46,7 @@ READS = [
     ("/admin/reports/weekly?week=2026-01-05", "money"),
     ("/admin/reports/checks", "money"),
     ("/admin/content", "content"),
+    ("/admin/posts", "posts"),
     ("/admin/settings", None),
     ("/admin/phone-users", None),
     ("/admin/devices", None),

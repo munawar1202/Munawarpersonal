@@ -24,6 +24,11 @@ export type MediaApi = {
   complete(mediaId: string): Promise<void>;
 };
 
+export type PostApi = {
+  /** A short-lived link to download one file of a post job. */
+  postFileUrl(fileId: string): Promise<{ url: string }>;
+};
+
 /** `status` 0 means the server could not be reached at all. */
 export class ApiError extends Error {
   status: number;
@@ -74,7 +79,7 @@ export function signIn(serverUrl: string, username: string, password: string, de
   });
 }
 
-export function createApi(serverUrl: string, deviceToken: string, fetcher: typeof fetch = fetch): SyncApi & MediaApi {
+export function createApi(serverUrl: string, deviceToken: string, fetcher: typeof fetch = fetch): SyncApi & MediaApi & PostApi {
   const base = normalizeServerUrl(serverUrl);
   const auth = { Authorization: `Bearer ${deviceToken}` };
   return {
@@ -89,5 +94,6 @@ export function createApi(serverUrl: string, deviceToken: string, fetcher: typeo
     complete: async (mediaId) => {
       await request<unknown>(fetcher, `${base}/media/${mediaId}/complete`, { method: 'POST', headers: auth });
     },
+    postFileUrl: (fileId) => request<{ url: string }>(fetcher, `${base}/post-files/${fileId}/download-url`, { method: 'POST', headers: auth }),
   };
 }

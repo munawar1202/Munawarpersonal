@@ -53,6 +53,19 @@ export const SYNCED_TABLES: Record<string, { columns: Record<string, ColumnType>
       ...BASE, charter_id: 'text', kind: 'text', reason: 'text', note: 'text', from_start: 'time', to_start: 'time', at: 'time', by: 'text',
     },
   },
+  // Post jobs from the back office. The phone only receives these; it never sends them.
+  posts: {
+    columns: { ...BASE },
+    serverOnly: { caption: 'text', platforms: 'json', post_by: 'text', note: 'text', created_by: 'text', sent_at: 'time' },
+  },
+  post_files: {
+    columns: { ...BASE },
+    serverOnly: {
+      post_id: 'text', position: 'int', media_id: 'text', file_name: 'text', content_type: 'text', size_bytes: 'int', upload_status: 'text',
+    },
+  },
+  // Cody's answers on a post job: posted, could not post, or back on his list.
+  post_updates: { columns: { ...BASE, post_id: 'text', status: 'text', link: 'text', note: 'text', at: 'time' } },
   work_days: {
     columns: {
       ...BASE, day: 'text', kind: 'text', started_at: 'time', ended_at: 'time', site: 'text',
@@ -72,7 +85,7 @@ const ADDED_LATER: Record<string, string[]> = {
   work_days: ['hours'],
 };
 /** Whole tables added after the first build shipped. */
-const TABLES_ADDED_LATER = ['work_days', 'charter_events'];
+const TABLES_ADDED_LATER = ['work_days', 'charter_events', 'posts', 'post_files', 'post_updates'];
 
 function createTable(name: string): string {
   const { columns, serverOnly = {} } = SYNCED_TABLES[name];
@@ -135,6 +148,13 @@ const MIGRATIONS: string[] = [
     'CREATE INDEX media_charter ON media (charter_id);',
     'ALTER TABLE charters ADD COLUMN photo_consent INTEGER;',
     'ALTER TABLE charters ADD COLUMN photo_consent_version INTEGER;',
+  ].join('\n'),
+  [
+    createTable('posts'),
+    createTable('post_files'),
+    createTable('post_updates'),
+    'CREATE INDEX post_files_post ON post_files (post_id);',
+    'CREATE INDEX post_updates_post ON post_updates (post_id);',
   ].join('\n'),
 ];
 

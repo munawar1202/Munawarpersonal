@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-export type Area = 'calendar' | 'charters' | 'customers' | 'money' | 'expenses' | 'content'
+export type Area = 'calendar' | 'charters' | 'customers' | 'money' | 'expenses' | 'content' | 'posts'
 export type Me = { email: string; name: string; role: 'owner' | 'member'; permissions: Area[] }
 
 export const AREA_LABELS: Record<Area, { label: string; hint: string }> = {
@@ -10,6 +10,7 @@ export const AREA_LABELS: Record<Area, { label: string; hint: string }> = {
   money: { label: 'Money and reports', hint: 'Payments, tips, refunds, Weekly report, Profit & loss' },
   expenses: { label: 'Expenses', hint: 'Expenses and receipt photos' },
   content: { label: 'Photos & videos', hint: 'See and download trip photos and videos' },
+  posts: { label: 'Posts for Cody', hint: 'Send Cody photos, videos and captions to post, and see what he posted. Can make changes' },
 }
 
 export const MeContext = createContext<Me | null>(null)
