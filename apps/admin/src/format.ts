@@ -35,6 +35,11 @@ export function isoDay(offsetDays = 0) {
   return date.toISOString().slice(0, 10)
 }
 
+const KB = 1024
+const MB = KB * KB
+export const fileSize = (bytes: number) =>
+  bytes < MB ? `${Math.max(1, Math.round(bytes / KB))} KB` : `${(bytes / MB).toFixed(bytes < 10 * MB ? 1 : 0)} MB`
+
 export const titleCase = (value: string) => value.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
 
 const easternParts = (moment: Date) =>

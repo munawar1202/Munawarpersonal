@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { DateRange, PageHeader, Stat, Status } from '../components/ui'
 import type { Range } from '../components/ui'
-import { dateTime, isoDay, titleCase } from '../format'
+import { dateTime, fileSize, isoDay, titleCase } from '../format'
 import { useMe } from '../me'
 import type { ContentItem, ContentReport, ContentTrip } from '../types'
 import { useApi } from '../use-api'
@@ -12,10 +12,6 @@ import { useApi } from '../use-api'
 const DOWNLOAD_GAP_MS = 600
 const REFRESH_EARLY_SECONDS = 60
 
-const KB = 1024
-const MB = KB * KB
-const fileSize = (bytes: number) =>
-  bytes < MB ? `${Math.max(1, Math.round(bytes / KB))} KB` : `${(bytes / MB).toFixed(bytes < 10 * MB ? 1 : 0)} MB`
 const isVideo = (item: ContentItem) => item.content_type.startsWith('video/')
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 

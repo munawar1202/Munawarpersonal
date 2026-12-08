@@ -47,10 +47,24 @@ export const MESSAGES = {
   photoConsentNotAsked: 'The customer was not asked about photos on this trip.',
   removeTripMediaTitle: 'Remove this from the trip?',
   removeTripMediaBody: 'It will also disappear from the back office.',
+  savePhotosDenied: 'Capt Cody cannot save to your photos. Allow it in the iPhone Settings, under Capt Cody, then Photos.',
+  postNeedsSignal: 'Saving the files needs a signal. Try again when you have one.',
+  postReady: 'Saved to your Photos and the caption is copied. Open the app, pick the newest photos and paste the caption.',
+  cantPostReasonRequired: 'Write why it cannot be posted, so the agency can fix it.',
+  postGone: 'This post was removed in the back office.',
+  postSavingNotOnWeb: 'Saving to Photos only works on the iPhone.',
 } as const;
 
 export function videosWaiting(count: number) {
   return `${count} ${count === 1 ? 'video is' : 'videos are'} waiting for Wi-Fi to upload.`;
+}
+
+export function savingPostFiles(done: number, total: number) {
+  return `Saving ${done} of ${total} to Photos…`;
+}
+
+export function postsWaiting(count: number) {
+  return `${count} ${count === 1 ? 'post is' : 'posts are'} waiting for you`;
 }
 
 export function waitingToSync(count: number) {
@@ -67,6 +81,9 @@ export const STATUS_LABELS = {
   completed: 'Completed',
   cancelled: 'Cancelled',
 } as const;
+
+export const PLATFORM_LABELS = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' } as const;
+export const POST_STATUS_LABELS = { waiting: 'To post', posted: 'Posted', cant_post: "Can't post" } as const;
 
 export const DAY_LABELS = { project: 'Project day', maintenance: 'Boat maintenance day', off: 'Day off' } as const;
 export const PAID_BY_LABELS = { company: 'The business pays', shared: 'Shared repair', captain: 'Your own cost' } as const;

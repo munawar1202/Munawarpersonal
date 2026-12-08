@@ -51,6 +51,13 @@
         }
       ],
       [
+        "expo-media-library",
+        {
+          "photosPermission": "Capt Cody lets you add trip photos and videos you already took with the Camera app.",
+          "savePhotosPermission": "Capt Cody saves photos and videos the marketing team sends you, so you can post them."
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Capt Cody notes where the phone is once when you clock in and once when you clock out of a project day. It never tracks you in between.",

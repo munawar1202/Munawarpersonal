@@ -240,6 +240,20 @@ export type WeeklyReport = {
   refunds: { id: string; charter_id: string; customer_name: string; amount_cents: number; method: string; note: string; received_at: string }[]
 }
 
+export type Platform = 'instagram' | 'facebook' | 'tiktok'
+export type PostStatus = 'draft' | 'waiting' | 'posted' | 'cant_post'
+
+export type PostFile = {
+  id: string; file_name: string; content_type: string; size_bytes: number; from_trip: boolean; uploaded: boolean; url: string | null
+}
+
+export type Post = {
+  id: string; caption: string; platforms: Platform[]; post_by: string | null; note: string; created_by: string
+  created_at: string; sent_at: string | null; status: PostStatus
+  answer: { link: string; note: string; at: string } | null
+  files: PostFile[]
+}
+
 export type Checks = {
   shared_repairs: { since: string; total_cents: number; company_share_cents: number | null; cap_cents: number | null; over_cap: boolean }
   set_aside: { year: number; charters: number; per_charter_cents: number | null; total_cents: number | null }

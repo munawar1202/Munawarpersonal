@@ -1,7 +1,7 @@
 """Who may see what in the back office.
 
 The owner sees and changes everything. Everyone else is a member: they only see the areas the owner
-ticked for them, and change nothing. The server enforces this on every request; hiding a menu item in
+ticked for them, and change nothing, except post jobs for Cody when "posts" is ticked. The server enforces this on every request; hiding a menu item in
 the back office is only a convenience.
 """
 
@@ -22,7 +22,8 @@ CUSTOMERS = "customers"
 MONEY = "money"
 EXPENSES = "expenses"
 CONTENT = "content"
-PERMISSIONS = (CALENDAR, CHARTERS, CUSTOMERS, MONEY, EXPENSES, CONTENT)
+POSTS = "posts"
+PERMISSIONS = (CALENDAR, CHARTERS, CUSTOMERS, MONEY, EXPENSES, CONTENT, POSTS)
 
 # Which area each kind of private photo belongs to.
 MEDIA_AREAS = {

@@ -3,6 +3,7 @@
     python -m app.cli create-admin you@example.com [--authenticator]
     python -m app.cli load-sample-data
     python -m app.cli clear-sample-data
+    python -m app.cli allow-browser-uploads
 """
 
 import argparse
@@ -12,8 +13,9 @@ import sys
 import pyotp
 import qrcode
 
-from . import sample_data
+from . import sample_data, storage
 from .admin_users import AdminUserError, create_admin
+from .config import settings
 from .db import SessionLocal
 
 
@@ -51,9 +53,18 @@ def main() -> int:
     create.add_argument("--authenticator", action="store_true", help="Also require a code from an authenticator app")
     commands.add_parser("load-sample-data", help="Add made-up charters so the back office has something to show")
     commands.add_parser("clear-sample-data", help="Remove the made-up data again (real data is untouched)")
+    commands.add_parser("allow-browser-uploads", help="Let the back office upload post files to storage (run once)")
     args = parser.parse_args()
     if args.command == "create-admin":
         return _create_admin(args.email, args.authenticator)
+    if args.command == "allow-browser-uploads":
+        origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+        if not origins:
+            print("CORS_ORIGINS is empty: set it to the back office address first.")
+            return 1
+        storage.allow_browser_uploads(origins)
+        print(f"Storage now accepts uploads from: {', '.join(origins)}")
+        return 0
     with SessionLocal() as db:
         if args.command == "load-sample-data":
             sample_data.load(db)

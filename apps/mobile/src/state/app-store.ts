@@ -122,6 +122,11 @@ export function syncNow(): Promise<void> {
   return syncInFlight;
 }
 
+/** The server, for a screen that needs it right away (like saving a post's files). Null when signed out. */
+export function currentApi() {
+  return state.pairing && !state.lockedOut ? createApi(state.pairing.serverUrl, state.pairing.token) : null;
+}
+
 /** Call after every local change: updates the "waiting to sync" count and tries to send. */
 export async function dataChanged() {
   set({ dataVersion: state.dataVersion + 1 });

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from . import models, security, storage
 from .config import settings
 from .reports import business_tz
-from .sync import SYNCED
+from .sync import PULL_ONLY, SYNCED
 
 DEVICE_NAME = "Sample data (safe to remove)"
 
@@ -54,7 +54,7 @@ def clear(db: Session) -> None:
         return
     for key in db.scalars(select(models.Media.s3_key).where(models.Media.device_id == device.id, models.Media.s3_key.is_not(None))):
         storage.s3.delete_object(Bucket=settings.s3_bucket, Key=key)
-    for model, _ in SYNCED.values():
+    for model in [pair[0] for pair in SYNCED.values()] + list(PULL_ONLY.values()):
         db.execute(delete(model).where(model.device_id == device.id))
     db.delete(device)
     db.commit()
@@ -95,6 +95,7 @@ def load(db: Session) -> None:
         add(models.Customer, name=f"Sample Customer {letter}", phone=f"555-01{n:02d}", email=f"sample{n}@example.test")
         for n, letter in enumerate("ABCDEFGH", start=1)
     ]
+    sharable: list[tuple[uuid.UUID, str]] = []
     trip_prices = {"inshore": 45000, "offshore": 90000, "sunset": 30000}
     engine_hours = Decimal("1480.0")
 
@@ -132,7 +133,9 @@ def load(db: Session) -> None:
         if days_ago in _TRIP_PHOTO_ANSWERS:
             trip.photo_consent = _TRIP_PHOTO_ANSWERS[days_ago]
             for picture in ("trip_sea", "trip_sunset", "trip_sea"):
-                photo("trip_photo", picture, trip.id)
+                media_id = photo("trip_photo", picture, trip.id)
+                if trip.photo_consent:
+                    sharable.append((media_id, picture))
         add(models.Signoff, charter_id=trip.id, kind="completion", signer_name=customer.name,
             signature_photo_id=photo("signature"), rating=rng.choice([5, 5, 5, 4, 4, 3]),
             comment=rng.choice(["Great day on the water.", "Caught our limit!", "Kids loved it.", ""]),
@@ -147,4 +150,16 @@ def load(db: Session) -> None:
         add(models.Expense, charter_id=None, category=category, amount_cents=cents, vendor=vendor,
             payment_method="card", spent_at=at(days_ago, 11), notes="General business expense (sample)",
             photo_id=photo("receipt"))
+    for days_ago, caption, platforms, answer in (
+        (6, "Sample post: what a day on the water!", ["instagram", "facebook"], "posted"),
+        (1, "Sample post: sunset run, book your trip", ["instagram", "tiktok"], None),
+    ):
+        post = add(models.Post, caption=caption, platforms=platforms, post_by=at(-2, 12).date(), note="Sample post job",
+                   created_by="Sample agency", sent_at=at(days_ago, 10))
+        for position, (media_id, picture) in enumerate(sharable[:2]):
+            add(models.PostFile, post_id=post.id, position=position, media_id=media_id, file_name=f"sample-{position + 1}.png",
+                content_type="image/png", size_bytes=len(_PICTURES[picture]), s3_key=storage.media_key(media_id),
+                upload_status="uploaded")
+        if answer:
+            add(models.PostUpdate, post_id=post.id, status=answer, link="", note="", at=at(days_ago - 1, 18))
     db.commit()

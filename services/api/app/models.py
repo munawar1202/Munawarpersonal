@@ -192,6 +192,48 @@ class Media(Synced, Base):
     uploaded_at: Mapped[datetime | None] = mapped_column(Timestamp)
 
 
+class Post(Synced, Base):
+    """A post job sent to Cody: files, a caption and where to post them. Written by the server only."""
+
+    __tablename__ = "posts"
+
+    caption: Mapped[str] = mapped_column(Text, default="")
+    platforms: Mapped[list] = mapped_column(JSONB, default=list)
+    post_by: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str] = mapped_column(Text, default="")
+    # Who made it in the back office (name, or email if no name), shown to Cody.
+    created_by: Mapped[str] = mapped_column(String(320), default="")
+    # Empty while files are still uploading; the phone shows only jobs that were sent.
+    sent_at: Mapped[datetime | None] = mapped_column(Timestamp)
+
+
+class PostFile(Synced, Base):
+    """One photo or video of a post job: uploaded in the back office, or a trip photo reused as it is."""
+
+    __tablename__ = "post_files"
+
+    post_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    media_id: Mapped[uuid.UUID | None] = mapped_column()
+    file_name: Mapped[str] = mapped_column(String(200), default="")
+    content_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
+    s3_key: Mapped[str | None] = mapped_column(String(300))
+    upload_status: Mapped[str] = mapped_column(String(20), default="pending")
+
+
+class PostUpdate(Synced, Base):
+    """Cody's answer on a post job, made on the phone: posted, could not post, or back to waiting."""
+
+    __tablename__ = "post_updates"
+
+    post_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    status: Mapped[str] = mapped_column(String(20))
+    link: Mapped[str] = mapped_column(Text, default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    at: Mapped[datetime] = mapped_column(Timestamp)
+
+
 class Settings(Base):
     """A single row (id 1) holding the app's configurable lists and switches."""
 

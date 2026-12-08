@@ -157,6 +157,14 @@ class MediaIn(SyncedIn):
         return self
 
 
+class PostUpdateIn(SyncedIn):
+    post_id: UUID
+    status: Literal["posted", "cant_post", "waiting"]
+    link: Annotated[str, BeforeValidator(_blank_if_missing), StringConstraints(max_length=500)] = ""
+    note: OptionalText = ""
+    at: AwareDatetime
+
+
 class PushIn(BaseModel):
     changes: dict[str, list[dict[str, Any]]]
 
@@ -244,7 +252,7 @@ class PasswordIn(BaseModel):
 
 # Back office passwords are longer than phone ones: the back office is reachable from anywhere.
 AdminPassword = Annotated[str, StringConstraints(min_length=12, max_length=200)]
-Permission = Literal["calendar", "charters", "customers", "money", "expenses", "content"]
+Permission = Literal["calendar", "charters", "customers", "money", "expenses", "content", "posts"]
 
 
 class PersonIn(BaseModel):
@@ -342,3 +350,32 @@ class DeviceOut(BaseModel):
     last_seen_at: datetime | None
     revoked_at: datetime | None
     phone_user_id: UUID | None
+
+
+Platform = Literal["instagram", "facebook", "tiktok"]
+# What the back office may upload for a post: what phones save to Photos and the apps accept.
+POST_FILE_TYPES = ("image/jpeg", "image/png", "image/heic", "video/mp4", "video/quicktime")
+
+
+class PostChangeIn(BaseModel):
+    caption: Annotated[str, StringConstraints(max_length=5000)] = ""
+    platforms: Annotated[list[Platform], Field(min_length=1, max_length=3)]
+    post_by: date | None = None
+    note: Annotated[str, StringConstraints(max_length=2000)] = ""
+
+
+class PostIn(PostChangeIn):
+    # Trip photos and videos to include as they are.
+    media_ids: Annotated[list[UUID], Field(max_length=20)] = []
+
+
+class PostFileIn(BaseModel):
+    file_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    content_type: Literal[POST_FILE_TYPES]
+    size_bytes: Annotated[int, Field(ge=1)]
+
+    @model_validator(mode="after")
+    def _not_too_big(self) -> "PostFileIn":
+        if self.size_bytes > max_bytes(self.content_type):
+            raise ValueError(f"file is larger than the {max_bytes(self.content_type) // (1024 * 1024)} MB limit")
+        return self
