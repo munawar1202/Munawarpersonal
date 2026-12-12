@@ -10,7 +10,7 @@ export const AREA_LABELS: Record<Area, { label: string; hint: string }> = {
   money: { label: 'Money and reports', hint: 'Payments, tips, refunds, Weekly report, Profit & loss' },
   expenses: { label: 'Expenses', hint: 'Expenses and receipt photos' },
   content: { label: 'Photos & videos', hint: 'See and download trip photos and videos' },
-  posts: { label: 'Posts for Cody', hint: 'Send Cody photos, videos and captions to post, and see what he posted. Can make changes' },
+  posts: { label: 'Tasks for Cody', hint: 'Give Cody tasks with text and files, like social media posts, and see what he finished. Can make changes' },
 }
 
 export const MeContext = createContext<Me | null>(null)

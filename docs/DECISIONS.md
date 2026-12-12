@@ -112,6 +112,10 @@ One line per decision, with the reason. Newest at the bottom.
 | 2026-12-08 | Trip photos from a trip where the customer said no cannot be added to a post. | Respects the customer's answer without relying on someone noticing the label. |
 | 2026-12-08 | The phone saves a job's files to Photos and copies the caption, then opens the app by its web address; Cody picks the photos and pastes. Files download only when he taps "Get ready to post". | Instagram, Facebook and TikTok do not let another app post for him or fill in the caption; downloading on demand saves his space and data. |
 | 2026-12-08 | The back office uploads post files straight to storage with a short-lived link; storage must allow the back office's address (one-time setup). | Large videos never pass through the server. |
+| 2026-12-12 | Posts became Tasks: one list for everything Cody has to do, and a social media post is one type of task. The database keeps the old "posts" names. | Cody looks in one place; renaming the tables would have broken the app version already on his phone. |
+| 2026-12-12 | Task types are a list in the database: whoever makes tasks can add one, only the owner renames or hides, and a hidden type stays on its old tasks. Only the built-in social media type has a caption and places to post. | New kinds of work need no app update; nobody can spoil the list for others. |
+| 2026-12-12 | Cody can make his own tasks on his phone, and change or remove only those. Tasks from the back office he can only answer. | His to-dos work without a signal and show in the back office, and an instruction from the office cannot be altered. |
+| 2026-12-12 | Task documents can be PDF, Word or Excel up to 25 MB; no zip files or programs. | Covers leases, forms and lists, and keeps unsafe files off the phone. |
 
 ## Known limits (accepted for now)
 
@@ -132,8 +136,8 @@ One line per decision, with the reason. Newest at the bottom.
 - Wrong sign-ins are limited per login, not per network address: someone could try many different user IDs. Add a per-address limit at hosting time.
 - The old pairing-codes table is still in the database, unused. Drop it in a later clean-up.
 - A login cannot be deleted, only turned off.
-- Saved post files stay in Cody's Photos after posting; he deletes them there if he wants.
-- A post job's files cannot be reordered after sending; remove and add them again.
+- Saved task files stay in Cody's Photos; he deletes them there if he wants.
+- A task's files cannot be reordered after sending; remove and add them again.
 - "Cash" on the reports means payments whose method is named cash. Renaming that method in Settings stops them being tracked.
 - The back office cannot yet edit a customer's phone number on its own, only through a charter.
 

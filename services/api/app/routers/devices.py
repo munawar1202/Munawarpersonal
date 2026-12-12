@@ -94,5 +94,6 @@ def media_complete(media_id: uuid.UUID, db: Db, device: CurrentDevice) -> dict[s
         media.upload_status = "uploaded"
         media.uploaded_at = utcnow()
         media.server_seq = models.sync_seq.next_value()
+        sync.link_uploaded(db, media)
     db.commit()
     return {"upload_status": "uploaded"}

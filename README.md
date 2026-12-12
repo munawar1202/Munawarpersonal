@@ -31,6 +31,7 @@ It works without signal. Everything saves on the phone first and syncs when back
 | M11 | Trip photos and videos for social media: Cody adds them to a charter (camera or Photos app), videos up to a minute wait for Wi-Fi unless he allows mobile data; the owner's optional photo question is answered at trip start; back office "Photos & videos" page to view and download by trip | Built; 122 phone tests, 195 server tests; phone screens and back office page clicked through in a browser. Camera, video recording and picking from Photos need a real iPhone (TestFlight build 12) |
 | M12 | Back office people and permissions: the owner adds logins for others (marketing agency, captain) and ticks what each may see (calendar, charters, customer details, money, expenses, photos & videos); members change nothing; the server enforces it, blanking customer names and money they may not see | Built; 220 server tests; owner and a marketing-agency login clicked through in a browser. Back office only, no new phone build |
 | M13 | Posts for Cody: the agency (or owner) sends a post job with edited files and/or trip photos, a caption, where to post and an optional date; Cody's phone saves the files to Photos, copies the caption and opens Instagram, Facebook or TikTok; he marks it posted (with a link) or says why he can't, and the back office shows it | Built; 129 phone tests, 232 server tests; back office and phone screens clicked through in a browser against the local server. Saving to Photos and opening the apps need a real iPhone (TestFlight build 13) |
+| M14 | Tasks instead of posts: the owner, or a login with the Tasks area, gives Cody a task with a title, type, text, due date and files (photos, videos, PDF, Word, Excel); a social media post is one type; anyone who makes tasks can add a type, the owner renames or hides them | Server and back office built; 238 server tests; back office clicked through in a browser. TestFlight build 13 keeps working and shows the social media posts as before |
 | M6 | Polished build for Cody | Not started |
 | M7 | Hosting | Done by the infrastructure owner; TestFlight build 11 points at the hosted server (details in the private infrastructure repo) |
 
@@ -118,9 +119,9 @@ docker compose -f infra/docker-compose.yml exec api python -m app.cli clear-samp
 
 Removing sample data never touches real data.
 
-### Let the back office upload post files
+### Let the back office upload task files
 
-Files for **Posts** go from the browser straight to file storage, which refuses that until it is told
+Files for **Tasks** go from the browser straight to file storage, which refuses that until it is told
 the back office's address. Run this once per storage bucket (it uses `CORS_ORIGINS`):
 
 ```

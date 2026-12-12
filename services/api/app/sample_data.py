@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from . import models, security, storage
 from .config import settings
 from .reports import business_tz
-from .sync import PULL_ONLY, SYNCED
+from .sync import SYNCED
 
 DEVICE_NAME = "Sample data (safe to remove)"
 
@@ -54,7 +54,7 @@ def clear(db: Session) -> None:
         return
     for key in db.scalars(select(models.Media.s3_key).where(models.Media.device_id == device.id, models.Media.s3_key.is_not(None))):
         storage.s3.delete_object(Bucket=settings.s3_bucket, Key=key)
-    for model in [pair[0] for pair in SYNCED.values()] + list(PULL_ONLY.values()):
+    for model, _ in SYNCED.values():
         db.execute(delete(model).where(model.device_id == device.id))
     db.delete(device)
     db.commit()
@@ -150,16 +150,23 @@ def load(db: Session) -> None:
         add(models.Expense, charter_id=None, category=category, amount_cents=cents, vendor=vendor,
             payment_method="card", spent_at=at(days_ago, 11), notes="General business expense (sample)",
             photo_id=photo("receipt"))
+    types = {t.name: t.id for t in db.scalars(select(models.TaskType).where(models.TaskType.hidden.is_(False)))}
+    social = db.scalar(select(models.TaskType.id).where(models.TaskType.social).limit(1))
+    add(models.Task, title="Sample: send in the dock lease", type_id=types.get("Paperwork", social), origin="back_office",
+        note="Sample task. Sign it and bring it to the office.", platforms=[], post_by=at(-4, 12).date(),
+        created_by="Sample owner", sent_at=at(2, 10))
+    add(models.Task, title="Sample: change the fuel filter", type_id=types.get("Boat maintenance", social), origin="phone",
+        note="Sample task Cody made himself.", platforms=[], created_by="sample-captain", sent_at=at(1, 10))
     for days_ago, caption, platforms, answer in (
         (6, "Sample post: what a day on the water!", ["instagram", "facebook"], "posted"),
         (1, "Sample post: sunset run, book your trip", ["instagram", "tiktok"], None),
     ):
-        post = add(models.Post, caption=caption, platforms=platforms, post_by=at(-2, 12).date(), note="Sample post job",
-                   created_by="Sample agency", sent_at=at(days_ago, 10))
+        task = add(models.Task, title="Sample: share a day on the water", type_id=social, origin="back_office", caption=caption,
+                   platforms=platforms, post_by=at(-2, 12).date(), note="Sample social media post", created_by="Sample agency", sent_at=at(days_ago, 10))
         for position, (media_id, picture) in enumerate(sharable[:2]):
-            add(models.PostFile, post_id=post.id, position=position, media_id=media_id, file_name=f"sample-{position + 1}.png",
+            add(models.TaskFile, post_id=task.id, position=position, media_id=media_id, file_name=f"sample-{position + 1}.png",
                 content_type="image/png", size_bytes=len(_PICTURES[picture]), s3_key=storage.media_key(media_id),
                 upload_status="uploaded")
         if answer:
-            add(models.PostUpdate, post_id=post.id, status=answer, link="", note="", at=at(days_ago - 1, 18))
+            add(models.TaskUpdate, post_id=task.id, status=answer, link="", note="", at=at(days_ago - 1, 18))
     db.commit()

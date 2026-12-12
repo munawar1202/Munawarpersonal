@@ -1,8 +1,8 @@
 """Who may see what in the back office.
 
 The owner sees and changes everything. Everyone else is a member: they only see the areas the owner
-ticked for them, and change nothing, except post jobs for Cody when "posts" is ticked. The server enforces this on every request; hiding a menu item in
-the back office is only a convenience.
+ticked for them, and change nothing, except tasks for Cody when "posts" is ticked. The server enforces
+this on every request; hiding a menu item in the back office is only a convenience.
 """
 
 from dataclasses import dataclass
@@ -22,8 +22,9 @@ CUSTOMERS = "customers"
 MONEY = "money"
 EXPENSES = "expenses"
 CONTENT = "content"
-POSTS = "posts"
-PERMISSIONS = (CALENDAR, CHARTERS, CUSTOMERS, MONEY, EXPENSES, CONTENT, POSTS)
+# Saved as "posts" on every login since tasks were only social media posts.
+TASKS = "posts"
+PERMISSIONS = (CALENDAR, CHARTERS, CUSTOMERS, MONEY, EXPENSES, CONTENT, TASKS)
 
 # Which area each kind of private photo belongs to.
 MEDIA_AREAS = {
@@ -34,6 +35,7 @@ MEDIA_AREAS = {
     "signature": CHARTERS,
     "trip_photo": CONTENT,
     "trip_video": CONTENT,
+    "task_file": TASKS,
 }
 
 _CUSTOMER_TEXT = {"customer_name", "signer_name"}
