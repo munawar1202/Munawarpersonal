@@ -49,6 +49,8 @@ The owner is not a developer but understands technology at a product level.
   Keep every number and list as a back office setting (`AppSettings`), with defaults that mean "no rule".
   Never put the agreement's terms, names or amounts in code, tests, docs or commit messages.
 - API tests run inside the container: `docker compose -f infra/docker-compose.yml exec api python -m pytest -q`.
+- Tasks are stored in the tables `posts`, `post_files` and `post_updates`, with done saved as `posted`: the app on Cody's
+  phone syncs by those names, so never rename them.
 - Offline-first is the core requirement: client-generated UUIDs, outbox queue, idempotent upserts, soft deletes.
 - Sync contract lives in `services/api/app/sync.py` (rules) and `services/api/tests/test_sync.py` (behavior).
   The phone must stamp a completion sign-off, its tip and the charter's `locked_at` with one shared timestamp.

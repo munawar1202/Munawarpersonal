@@ -76,7 +76,7 @@ export const CHANGED_ON_PHONE = 'phone';
 export const PAYMENT_KIND = { deposit: 'deposit', balance: 'balance', tip: 'tip', refund: 'refund' } as const;
 export const READING_PHASE = { start: 'start', end: 'end' } as const;
 export const SIGNOFF_KIND = { waiver: 'waiver', completion: 'completion' } as const;
-export const MEDIA_KIND = { enginePhoto: 'engine_photo', receipt: 'receipt', signature: 'signature', estimate: 'estimate', refundProof: 'refund_proof', tripPhoto: 'trip_photo', tripVideo: 'trip_video' } as const;
+export const MEDIA_KIND = { enginePhoto: 'engine_photo', receipt: 'receipt', signature: 'signature', estimate: 'estimate', refundProof: 'refund_proof', tripPhoto: 'trip_photo', tripVideo: 'trip_video', taskFile: 'task_file' } as const;
 export const UPLOAD_STATUS = { pending: 'pending', uploaded: 'uploaded', missing: 'missing' } as const;
 
 /** The server refuses amounts above this (services/api/app/schemas.py). */
@@ -109,13 +109,25 @@ export const PLATFORM_LINKS: Record<Platform, string> = {
   facebook: 'https://www.facebook.com/',
   tiktok: 'https://www.tiktok.com/',
 };
-export const POST_STATUS = { waiting: 'waiting', posted: 'posted', cantPost: 'cant_post' } as const;
-export type PostStatus = (typeof POST_STATUS)[keyof typeof POST_STATUS];
-/** Post files are downloaded here, saved to Photos, then deleted. */
-export const POST_DOWNLOAD_FOLDER = 'post-files';
-export const POST_FILE_EXTENSIONS: Record<string, string> = {
-  'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'video/mp4': 'mp4', 'video/quicktime': 'mov',
+/** Saved as "posted" and "cant_post" since the first tasks were only social media posts. */
+export const TASK_STATUS = { waiting: 'waiting', done: 'posted', cantDo: 'cant_post' } as const;
+export type TaskStatus = (typeof TASK_STATUS)[keyof typeof TASK_STATUS];
+export const MADE_ON_PHONE = 'phone';
+/** Task files are downloaded here to open them or save them to Photos. The iPhone clears it when space runs low. */
+export const TASK_DOWNLOAD_FOLDER = 'task-files';
+export const DOCUMENT_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
+/** The server refuses bigger documents (services/api/app/storage.py), and tasks with more files. */
+export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+export const MAX_TASK_FILES = 20;
+export const MAX_TASK_TITLE = 200;
+export const MAX_TASK_TEXT = 5000;
+export const MAX_TASK_TYPE_NAME = 60;
 
 /** Times offered when scheduling a charter: every half hour from 4 am to 9 pm. */
 export const SCHEDULE_FIRST_MINUTE = 4 * 60;

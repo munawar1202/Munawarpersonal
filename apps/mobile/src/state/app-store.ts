@@ -122,7 +122,7 @@ export function syncNow(): Promise<void> {
   return syncInFlight;
 }
 
-/** The server, for a screen that needs it right away (like saving a post's files). Null when signed out. */
+/** The server, for a screen that needs it right away (like opening a task's files). Null when signed out. */
 export function currentApi() {
   return state.pairing && !state.lockedOut ? createApi(state.pairing.serverUrl, state.pairing.token) : null;
 }
