@@ -10,7 +10,7 @@ from sqlalchemy import text
 from . import storage, wix_sync
 from .config import settings
 from .db import engine
-from .routers import admin, content, devices, owner_records, people, posts, reports, wix
+from .routers import admin, content, devices, owner_records, people, reports, tasks, wix
 
 log = logging.getLogger("capt_cody.api")
 
@@ -36,8 +36,9 @@ app.include_router(owner_records.router)
 app.include_router(wix.router)
 app.include_router(content.router)
 app.include_router(people.router)
-app.include_router(posts.router)
-app.include_router(posts.phone_router)
+app.include_router(tasks.router)
+app.include_router(tasks.types_router)
+app.include_router(tasks.phone_router)
 
 # The back office is a separate web page, so the browser needs permission to call this server from it.
 # Only the listed addresses get it; sessions travel in a header, never in cookies.
@@ -45,7 +46,7 @@ if settings.cors_origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[origin.strip() for origin in settings.cors_origins.split(",")],
-        allow_methods=["GET", "POST", "PUT"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=["Content-Disposition"],
     )

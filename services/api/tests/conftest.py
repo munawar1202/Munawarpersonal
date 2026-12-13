@@ -41,6 +41,9 @@ def _database():
     admin_engine.dispose()
     # Building the schema through the real migrations means the migrations are tested too.
     command.upgrade(Config("alembic.ini"), "head")
+    # The migrations also fill in the starting task types; every test begins with them.
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE starting_task_types AS SELECT * FROM task_types"))
     yield
     engine.dispose()
 
@@ -50,6 +53,7 @@ def _clean_tables(_database):
     tables = [t.name for t in models.Base.metadata.sorted_tables if t.name != "settings"]
     with engine.begin() as connection:
         connection.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
+        connection.execute(text("INSERT INTO task_types SELECT * FROM starting_task_types"))
     with SessionLocal() as db:
         settings_row = db.get(models.Settings, 1)
         settings_row.data = dict(DEFAULT_SETTINGS)

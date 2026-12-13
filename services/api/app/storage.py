@@ -1,5 +1,6 @@
 import hashlib
 import uuid
+from urllib.parse import quote
 
 import boto3
 from botocore.config import Config
@@ -12,10 +13,14 @@ VIEW_LINK_SECONDS = 5 * 60
 MAX_PHOTO_BYTES = 15 * 1024 * 1024
 # About four minutes of 1080p video; the phone stops recording at one minute.
 MAX_VIDEO_BYTES = 500 * 1024 * 1024
+MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
 
 
 def max_bytes(content_type: str) -> int:
-    return MAX_VIDEO_BYTES if content_type.startswith("video/") else MAX_PHOTO_BYTES
+    if content_type.startswith("video/"):
+        return MAX_VIDEO_BYTES
+    return MAX_DOCUMENT_BYTES if content_type.startswith("application/") else MAX_PHOTO_BYTES
+
 
 # boto3 still signs presigned URLs the old (v2) way by default; S3-compatible stores reject that.
 _config = Config(signature_version="s3v4")
@@ -30,8 +35,8 @@ def media_key(media_id: uuid.UUID) -> str:
     return f"media/{media_id}"
 
 
-def post_file_key(post_id: uuid.UUID, file_id: uuid.UUID) -> str:
-    return f"posts/{post_id}/{file_id}"
+def task_file_key(task_id: uuid.UUID, file_id: uuid.UUID) -> str:
+    return f"posts/{task_id}/{file_id}"
 
 
 def ping() -> None:
@@ -44,10 +49,17 @@ def upload_link(key: str) -> str:
     )
 
 
-def view_link(key: str, download_as: str | None = None) -> str:
+def _disposition(kind: str, name: str) -> str:
+    """Plain name for old programs, full name (accents and all) for the rest."""
+    plain = "".join(c if 32 <= ord(c) < 127 and c not in '"\\' else "_" for c in name)
+    return f"{kind}; filename=\"{plain}\"; filename*=UTF-8''{quote(name)}"
+
+
+def view_link(key: str, download_as: str | None = None, named: str | None = None) -> str:
+    """`download_as` makes a browser save the file; `named` shows it, but under that name if it is then saved."""
     params = {"Bucket": settings.s3_bucket, "Key": key}
-    if download_as:
-        params["ResponseContentDisposition"] = f'attachment; filename="{download_as}"'
+    if download_as or named:
+        params["ResponseContentDisposition"] = _disposition("attachment", download_as) if download_as else _disposition("inline", named)
     return _link_signer.generate_presigned_url("get_object", Params=params, ExpiresIn=VIEW_LINK_SECONDS)
 
 
@@ -79,6 +91,6 @@ def stored_size(key: str) -> int | None:
 
 
 def allow_browser_uploads(origins: list[str]) -> None:
-    """Lets the back office, at these web addresses, upload post files straight to storage. Run once per bucket."""
+    """Lets the back office, at these web addresses, upload task files straight to storage. Run once per bucket."""
     rule = {"AllowedOrigins": origins, "AllowedMethods": ["PUT", "GET"], "AllowedHeaders": ["*"], "MaxAgeSeconds": 3600}
     s3.put_bucket_cors(Bucket=settings.s3_bucket, CORSConfiguration={"CORSRules": [rule]})

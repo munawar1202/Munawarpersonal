@@ -51,5 +51,6 @@ def test_clearing_removes_sample_data_and_nothing_else(client, device_headers, d
 
     counts = _row_counts(db)
     assert counts.pop("customers") == 1
+    assert counts.pop("task_types") == 5  # the starting types, from the migration
     assert set(counts.values()) == {0}
     assert db.scalar(select(func.count()).select_from(models.Device)) == 1

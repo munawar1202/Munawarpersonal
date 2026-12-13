@@ -157,7 +157,48 @@ class MediaIn(SyncedIn):
         return self
 
 
-class PostUpdateIn(SyncedIn):
+Platform = Literal["instagram", "facebook", "tiktok"]
+# What may be attached to a task: what phones save to Photos and the social apps accept, plus everyday documents.
+TASK_FILE_TYPES = (
+    "image/jpeg", "image/png", "image/heic", "video/mp4", "video/quicktime",
+    "application/pdf",
+    "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+)
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+TypeName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+Caption = Annotated[str, BeforeValidator(_blank_if_missing), StringConstraints(max_length=5000)]
+TaskText = Annotated[str, BeforeValidator(_blank_if_missing), StringConstraints(max_length=5000)]
+
+
+class TaskTypeIn(SyncedIn):
+    name: TypeName
+
+
+class TaskIn(SyncedIn):
+    """A task Cody makes for himself. The sync rules refuse it for a task made in the back office."""
+
+    origin: Literal["phone"]
+    title: Title
+    type_id: UUID
+    note: TaskText = ""
+    caption: Caption = ""
+    platforms: Annotated[list[Platform], BeforeValidator(lambda value: value or []), Field(max_length=3)] = []
+    post_by: date | None = None
+    sent_at: AwareDatetime
+
+
+class TaskFileIn(SyncedIn):
+    post_id: UUID
+    position: Annotated[int, Field(ge=0)] = 0
+    # The uploaded file itself: it travels to storage the way receipts and trip photos do.
+    media_id: UUID
+    file_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    content_type: Literal[TASK_FILE_TYPES]
+    size_bytes: Annotated[int, Field(ge=1)]
+
+
+class TaskUpdateIn(SyncedIn):
     post_id: UUID
     status: Literal["posted", "cant_post", "waiting"]
     link: Annotated[str, BeforeValidator(_blank_if_missing), StringConstraints(max_length=500)] = ""
@@ -352,30 +393,36 @@ class DeviceOut(BaseModel):
     phone_user_id: UUID | None
 
 
-Platform = Literal["instagram", "facebook", "tiktok"]
-# What the back office may upload for a post: what phones save to Photos and the apps accept.
-POST_FILE_TYPES = ("image/jpeg", "image/png", "image/heic", "video/mp4", "video/quicktime")
+class TaskTypeNewIn(BaseModel):
+    name: TypeName
 
 
-class PostChangeIn(BaseModel):
-    caption: Annotated[str, StringConstraints(max_length=5000)] = ""
-    platforms: Annotated[list[Platform], Field(min_length=1, max_length=3)]
+class TaskTypeChangeIn(TaskTypeNewIn):
+    hidden: bool = False
+
+
+class TaskChangeIn(BaseModel):
+    title: Title
+    type_id: UUID
+    note: TaskText = ""
     post_by: date | None = None
-    note: Annotated[str, StringConstraints(max_length=2000)] = ""
+    # Only kept for tasks of a social type.
+    caption: Caption = ""
+    platforms: Annotated[list[Platform], Field(max_length=3)] = []
 
 
-class PostIn(PostChangeIn):
+class TaskNewIn(TaskChangeIn):
     # Trip photos and videos to include as they are.
     media_ids: Annotated[list[UUID], Field(max_length=20)] = []
 
 
-class PostFileIn(BaseModel):
+class TaskUploadIn(BaseModel):
     file_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-    content_type: Literal[POST_FILE_TYPES]
+    content_type: Literal[TASK_FILE_TYPES]
     size_bytes: Annotated[int, Field(ge=1)]
 
     @model_validator(mode="after")
-    def _not_too_big(self) -> "PostFileIn":
+    def _not_too_big(self) -> "TaskUploadIn":
         if self.size_bytes > max_bytes(self.content_type):
             raise ValueError(f"file is larger than the {max_bytes(self.content_type) // (1024 * 1024)} MB limit")
         return self

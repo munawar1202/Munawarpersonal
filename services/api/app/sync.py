@@ -30,14 +30,16 @@ SYNCED: dict[str, tuple[type[models.Synced], type[schemas.SyncedIn]]] = {
     "signoffs": (models.Signoff, schemas.SignoffIn),
     "work_days": (models.WorkDay, schemas.WorkDayIn),
     "charter_events": (models.CharterEvent, schemas.CharterEventIn),
-    "post_updates": (models.PostUpdate, schemas.PostUpdateIn),
+    "task_types": (models.TaskType, schemas.TaskTypeIn),
+    "posts": (models.Task, schemas.TaskIn),
+    "post_files": (models.TaskFile, schemas.TaskFileIn),
+    "post_updates": (models.TaskUpdate, schemas.TaskUpdateIn),
 }
 
-# Written only by the server (the back office); phones receive them but cannot send them.
-PULL_ONLY: dict[str, type[models.Synced]] = {
-    "posts": models.Post,
-    "post_files": models.PostFile,
-}
+MADE_ON_PHONE = "phone"
+OFFICE_TASK = "this task belongs to the back office"
+OFFICE_TYPE = "only the owner can change a task type"
+UPLOADED = "uploaded"
 
 MAX_PUSH_RECORDS = 2000
 DEFAULT_PULL_LIMIT = 500
@@ -65,6 +67,30 @@ def _frozen_by_lock(table: str, existing: Any, incoming: BaseModel, locks: dict[
     if not protected or not locked_at:
         return False
     return existing is not None or incoming.created_at > min(locked_at)
+
+
+def _task_refusal(db: Session, table: str, existing: Any, incoming: BaseModel) -> str | None:
+    """Cody makes and changes his own tasks, with their files. Tasks from the back office are only answered."""
+    if table == "task_types":
+        return OFFICE_TYPE if existing is not None else None
+    if table == "posts":
+        return OFFICE_TASK if existing is not None and existing.origin != MADE_ON_PHONE else None
+    if table == "post_files":
+        task_ids = {incoming.post_id, getattr(existing, "post_id", incoming.post_id)}
+        origins = set(db.scalars(select(models.Task.origin).where(models.Task.id.in_(task_ids))))
+        return OFFICE_TASK if origins - {MADE_ON_PHONE} else None
+    return None
+
+
+def link_uploaded(db: Session, media: models.Media) -> None:
+    """Once the phone's upload of a task's file is confirmed, the file is ready to open everywhere."""
+    for row in db.scalars(select(models.TaskFile).where(models.TaskFile.media_id == media.id, models.TaskFile.upload_status != UPLOADED)):
+        row.s3_key, row.upload_status, row.server_seq = media.s3_key, UPLOADED, models.sync_seq.next_value()
+
+
+def _maker(db: Session, device: models.Device) -> str:
+    user = db.get(models.PhoneUser, device.phone_user_id) if device.phone_user_id else None
+    return user.username if user else device.name
 
 
 def push(db: Session, device: models.Device, changes: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
@@ -110,12 +136,17 @@ def push(db: Session, device: models.Device, changes: dict[str, list[dict[str, A
             if table in ("signoffs", "payments") and _frozen_by_lock(table, existing, incoming, locks):
                 rejected.append({"table": table, "id": record_id, "reason": "charter is locked"})
                 continue
+            if refusal := _task_refusal(db, table, existing, incoming):
+                rejected.append({"table": table, "id": record_id, "reason": refusal})
+                continue
 
             values = incoming.model_dump()
             if table == "charters" and existing is not None and existing.locked_at is not None:
                 values["locked_at"], values["status"] = existing.locked_at, existing.status
 
             row = existing or model(id=incoming.id)
+            if table == "posts" and existing is None:
+                values["created_by"] = _maker(db, device)
             for field, value in values.items():
                 setattr(row, field, value)
             row.device_id = device.id
@@ -134,7 +165,7 @@ def as_dict(row: Any) -> dict[str, Any]:
 
 def pull(db: Session, cursor: int, limit: int) -> dict[str, Any]:
     found: list[tuple[int, str, Any]] = []
-    for table, model in [(name, pair[0]) for name, pair in SYNCED.items()] + list(PULL_ONLY.items()) + [("settings", models.Settings)]:
+    for table, model in [(name, pair[0]) for name, pair in SYNCED.items()] + [("settings", models.Settings)]:
         rows = db.scalars(
             select(model).where(model.server_seq > cursor).order_by(model.server_seq).limit(limit + 1)
         )

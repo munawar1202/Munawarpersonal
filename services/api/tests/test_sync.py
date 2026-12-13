@@ -116,7 +116,7 @@ def test_pull_pages_through_large_change_sets_without_skipping(client, device_he
     seen, cursor, pages = set(), 0, 0
     while True:
         page = pull(client, device_headers, cursor=cursor, limit=2)
-        seen |= {r["id"] for name, rows in page["changes"].items() if name != "settings" for r in rows}
+        seen |= {r["id"] for name, rows in page["changes"].items() if name in ("customers", "charters") for r in rows}
         cursor, pages = page["cursor"], pages + 1
         if not page["has_more"]:
             break

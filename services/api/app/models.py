@@ -192,23 +192,45 @@ class Media(Synced, Base):
     uploaded_at: Mapped[datetime | None] = mapped_column(Timestamp)
 
 
-class Post(Synced, Base):
-    """A post job sent to Cody: files, a caption and where to post them. Written by the server only."""
+class TaskType(Synced, Base):
+    """A kind of task (social media post, paperwork, ...). Anyone who makes tasks can add one; the owner renames or hides them."""
+
+    __tablename__ = "task_types"
+
+    name: Mapped[str] = mapped_column(String(60))
+    # Tasks of a social type also carry a caption and where to post it.
+    social: Mapped[bool] = mapped_column(Boolean, default=False)
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Task(Synced, Base):
+    """Something for Cody to do, with text and files.
+
+    The first tasks were only social media posts, so the tables and their sync names still say "posts":
+    renaming them would cut off phones running an older build.
+    """
 
     __tablename__ = "posts"
 
+    title: Mapped[str] = mapped_column(String(200))
+    type_id: Mapped[uuid.UUID] = mapped_column()
+    # "back_office", or "phone" for Cody's own to-dos. A phone may only change the ones made on a phone.
+    origin: Mapped[str] = mapped_column(String(20), default="back_office")
     caption: Mapped[str] = mapped_column(Text, default="")
     platforms: Mapped[list] = mapped_column(JSONB, default=list)
+    # The day it should be done by.
     post_by: Mapped[date | None] = mapped_column(Date)
+    # The task's text box.
     note: Mapped[str] = mapped_column(Text, default="")
-    # Who made it in the back office (name, or email if no name), shown to Cody.
+    # Who made it: the back office login's name (or email), or the phone's user ID.
     created_by: Mapped[str] = mapped_column(String(320), default="")
-    # Empty while files are still uploading; the phone shows only jobs that were sent.
+    # Empty while files are still uploading; the phone shows only tasks that were sent.
     sent_at: Mapped[datetime | None] = mapped_column(Timestamp)
 
 
-class PostFile(Synced, Base):
-    """One photo or video of a post job: uploaded in the back office, or a trip photo reused as it is."""
+class TaskFile(Synced, Base):
+    """One photo, video or document of a task: uploaded in the back office, or (with `media_id`) a trip
+    photo reused as it is or a file the phone uploaded."""
 
     __tablename__ = "post_files"
 
@@ -222,8 +244,8 @@ class PostFile(Synced, Base):
     upload_status: Mapped[str] = mapped_column(String(20), default="pending")
 
 
-class PostUpdate(Synced, Base):
-    """Cody's answer on a post job, made on the phone: posted, could not post, or back to waiting."""
+class TaskUpdate(Synced, Base):
+    """Cody's answer on a task, made on the phone: done ("posted"), can't do it ("cant_post"), or back to waiting."""
 
     __tablename__ = "post_updates"
 

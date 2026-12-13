@@ -241,17 +241,20 @@ export type WeeklyReport = {
 }
 
 export type Platform = 'instagram' | 'facebook' | 'tiktok'
-export type PostStatus = 'draft' | 'waiting' | 'posted' | 'cant_post'
+export type TaskStatus = 'draft' | 'waiting' | 'posted' | 'cant_post'
 
-export type PostFile = {
-  id: string; file_name: string; content_type: string; size_bytes: number; from_trip: boolean; uploaded: boolean; url: string | null
+export type TaskFile = {
+  id: string; file_name: string; content_type: string; size_bytes: number; uploaded: boolean; url: string | null
 }
 
-export type Post = {
-  id: string; caption: string; platforms: Platform[]; post_by: string | null; note: string; created_by: string
-  created_at: string; sent_at: string | null; status: PostStatus
+/** Tasks of a social type also have a caption and places to post. */
+export type TaskType = { id: string; name: string; social: boolean; hidden: boolean }
+
+export type Task = {
+  id: string; title: string; type: Omit<TaskType, 'hidden'>; origin: 'back_office' | 'phone'; caption: string; platforms: Platform[]; post_by: string | null; note: string; created_by: string
+  created_at: string; updated_at: string; sent_at: string | null; status: TaskStatus
   answer: { link: string; note: string; at: string } | null
-  files: PostFile[]
+  files: TaskFile[]
 }
 
 export type Checks = {

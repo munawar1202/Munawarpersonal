@@ -15,9 +15,9 @@ import { Expenses } from './pages/expenses'
 import { Hours } from './pages/hours'
 import { Login } from './pages/login'
 import { People } from './pages/people'
-import { Posts } from './pages/posts'
 import { Pnl } from './pages/pnl'
 import { Settings } from './pages/settings'
+import { Tasks } from './pages/tasks'
 import { Weekly } from './pages/weekly'
 import { useApi } from './use-api'
 
@@ -34,7 +34,7 @@ const PAGES: Page[] = [
   { to: '/expenses', label: 'Expenses', area: 'expenses', element: <Expenses /> },
   { to: '/pnl', label: 'Profit & loss', area: 'money', element: <Pnl /> },
   { to: '/content', label: 'Photos & videos', area: 'content', element: <Content /> },
-  { to: '/posts', label: 'Posts', area: 'posts', element: <Posts /> },
+  { to: '/tasks', label: 'Tasks', area: 'posts', element: <Tasks /> },
   { to: '/devices', label: 'Phone app', area: null, element: <Devices /> },
   { to: '/people', label: 'People', area: null, element: <People /> },
   { to: '/settings', label: 'Settings', area: null, element: <Settings /> },
