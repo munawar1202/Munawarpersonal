@@ -11,7 +11,7 @@ type Props = {
   year: number;
   month: number;
   onMonthChange: (year: number, month: number) => void;
-  selected: Date;
+  selected: Date | null;
   onSelect: (day: Date) => void;
   /** Coloured dots per day ("2026-07-10"): one for charters, one for the kind of work day. */
   marks?: Map<string, string[]>;
@@ -19,7 +19,7 @@ type Props = {
 
 export function MonthCalendar({ year, month, onMonthChange, selected, onSelect, marks }: Props) {
   const today = dayKey(new Date());
-  const chosen = dayKey(selected);
+  const chosen = selected && dayKey(selected);
   const step = (by: number) => {
     const target = new Date(year, month + by, 1);
     onMonthChange(target.getFullYear(), target.getMonth());

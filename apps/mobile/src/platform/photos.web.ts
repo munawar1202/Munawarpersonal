@@ -4,6 +4,7 @@
 import { SIGNATURE_CONTENT_TYPE } from '@/core/constants';
 import type { MediaFiles } from '@/core/media';
 import { MESSAGES } from '@/core/messages';
+import type { Attachment } from '@/core/tasks';
 
 import type { SavedPhoto } from './photos';
 
@@ -21,6 +22,10 @@ export async function takePhoto(): Promise<SavedPhoto | null> {
 
 export async function addTripFiles(): Promise<{ saved: SavedPhoto[]; tooBig: number }> {
   throw new Error(MESSAGES.cameraFailed);
+}
+
+export async function pickDocuments(): Promise<{ saved: Attachment[]; refused: number }> {
+  throw new Error(MESSAGES.onlyOnIphone);
 }
 
 export function discardFile(id: string): void {

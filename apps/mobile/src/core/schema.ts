@@ -1,3 +1,4 @@
+import { META_SYNC_CURSOR } from './constants';
 import type { SqlDb } from './db';
 
 export type ColumnType = 'text' | 'int' | 'real' | 'bool' | 'json' | 'time';
@@ -53,18 +54,20 @@ export const SYNCED_TABLES: Record<string, { columns: Record<string, ColumnType>
       ...BASE, charter_id: 'text', kind: 'text', reason: 'text', note: 'text', from_start: 'time', to_start: 'time', at: 'time', by: 'text',
     },
   },
-  // Post jobs from the back office. The phone only receives these; it never sends them.
+  // The phone may add a type; only the owner renames or hides one.
+  task_types: { columns: { ...BASE, name: 'text' }, serverOnly: { social: 'bool', hidden: 'bool' } },
+  // Tasks and their files. The phone only sends the ones Cody made himself (origin 'phone').
   posts: {
-    columns: { ...BASE },
-    serverOnly: { caption: 'text', platforms: 'json', post_by: 'text', note: 'text', created_by: 'text', sent_at: 'time' },
+    columns: {
+      ...BASE, origin: 'text', title: 'text', type_id: 'text', caption: 'text', platforms: 'json', post_by: 'text', note: 'text', sent_at: 'time',
+    },
+    serverOnly: { created_by: 'text' },
   },
   post_files: {
-    columns: { ...BASE },
-    serverOnly: {
-      post_id: 'text', position: 'int', media_id: 'text', file_name: 'text', content_type: 'text', size_bytes: 'int', upload_status: 'text',
-    },
+    columns: { ...BASE, post_id: 'text', position: 'int', media_id: 'text', file_name: 'text', content_type: 'text', size_bytes: 'int' },
+    serverOnly: { upload_status: 'text' },
   },
-  // Cody's answers on a post job: posted, could not post, or back on his list.
+  // Cody's answers on a task: done, can't do it, or back on his list.
   post_updates: { columns: { ...BASE, post_id: 'text', status: 'text', link: 'text', note: 'text', at: 'time' } },
   work_days: {
     columns: {
@@ -83,9 +86,10 @@ const ADDED_LATER: Record<string, string[]> = {
   payments: ['note', 'photo_id'],
   expenses: ['paid_by', 'needs_approval', 'estimate_photo_id', 'work_day_id', 'approval', 'approval_at'],
   work_days: ['hours'],
+  posts: ['origin', 'title', 'type_id'],
 };
 /** Whole tables added after the first build shipped. */
-const TABLES_ADDED_LATER = ['work_days', 'charter_events', 'posts', 'post_files', 'post_updates'];
+const TABLES_ADDED_LATER = ['work_days', 'charter_events', 'posts', 'post_files', 'post_updates', 'task_types'];
 
 function createTable(name: string): string {
   const { columns, serverOnly = {} } = SYNCED_TABLES[name];
@@ -155,6 +159,14 @@ const MIGRATIONS: string[] = [
     createTable('post_updates'),
     'CREATE INDEX post_files_post ON post_files (post_id);',
     'CREATE INDEX post_updates_post ON post_updates (post_id);',
+  ].join('\n'),
+  [
+    createTable('task_types'),
+    'ALTER TABLE posts ADD COLUMN origin TEXT;',
+    'ALTER TABLE posts ADD COLUMN title TEXT;',
+    'ALTER TABLE posts ADD COLUMN type_id TEXT;',
+    // An older app skipped the parts of a sync it did not know, so ask the server for everything once more.
+    `DELETE FROM meta WHERE key = '${META_SYNC_CURSOR}';`,
   ].join('\n'),
 ];
 

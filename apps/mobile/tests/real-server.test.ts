@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { createApi, signIn, type MediaApi, type SyncApi } from '@/core/api';
+import { createApi, signIn, type MediaApi, type SyncApi, type TaskApi } from '@/core/api';
 import { dayKey } from '@/core/calendar';
 import { cancelCharter, completeCharter, createCharter, getCharter, listCharterEvents, recordEndReadings, rescheduleCharter, startCharter } from '@/core/charters';
 import { addExpense } from '@/core/expenses';
@@ -14,6 +14,7 @@ import { clockIn, clockOut } from '@/core/shifts';
 import { getSettings } from '@/core/settings';
 import { signatureSvg } from '@/core/signature';
 import { syncOnce } from '@/core/sync';
+import { answerTask, createTask, getTask, listTaskTypes, removeOwnTask, taskFiles } from '@/core/tasks';
 import { endProjectDay, getWorkDay, listWorkDays, markDay, startProjectDay } from '@/core/workdays';
 
 import { openTestDb, testDeps } from './helpers';
@@ -45,7 +46,7 @@ function memoryFiles() {
 }
 
 describe.skipIf(!url || !username || !password)('against a real server', () => {
-  let api: SyncApi & MediaApi;
+  let api: SyncApi & MediaApi & TaskApi;
 
   beforeAll(async () => {
     const { device_token } = await signIn(url!, username!, password!, 'Automated check phone');
@@ -217,5 +218,37 @@ describe.skipIf(!url || !username || !password)('against a real server', () => {
     const tampered = await syncOnce(phone, api);
     expect(tampered.rejected).toBe(1);
     expect(await failedCount(phone)).toBe(1);
+  });
+
+  it('sends a task Cody made with a document, and a second phone can open it', async () => {
+    const phone = await openTestDb();
+    const deps = testDeps(new Date().toISOString());
+    await syncOnce(phone, api);
+    const type = (await listTaskTypes(phone)).find((one) => !one.social)!;
+    const { files, keep } = memoryFiles();
+    const bytes = new TextEncoder().encode('%PDF-1.4 automated check');
+    const document = { ...keep(crypto.randomUUID(), bytes, 'application/pdf'), fileName: 'Automated check.pdf' };
+    const id = await createTask(phone, deps, { title: 'Automated check task', type, note: '', postBy: null, caption: '', platforms: [], files: [document] });
+
+    expect((await syncOnce(phone, api)).rejected).toBe(0);
+    expect(await uploadPending(phone, api, files)).toEqual({ uploaded: 1, failed: 0 });
+
+    const other = await openTestDb();
+    await syncOnce(other, api);
+    expect(await getTask(other, id)).toMatchObject({ title: 'Automated check task', own: true, created_by: username, type_name: type.name, documents: 1 });
+    const [file] = await taskFiles(other, id);
+    const response = await fetch((await api.taskFileUrl(file.id)).url);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+
+    await answerTask(other, id, 'posted', { note: 'Done' }, deps.newId(), deps.now());
+    await syncOnce(other, api);
+    await syncOnce(phone, api);
+    expect((await getTask(phone, id))?.status).toBe('posted');
+
+    deps.advance(1);
+    await removeOwnTask(phone, id, deps.now());
+    expect((await syncOnce(phone, api)).rejected).toBe(0);
+    await syncOnce(other, api);
+    expect(await getTask(other, id)).toBeNull();
   });
 });

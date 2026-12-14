@@ -50,8 +50,9 @@ export default function RootLayout() {
           <Stack.Screen name="charter/[id]/reschedule" options={{ title: 'Change Date' }} />
           <Stack.Screen name="charter/[id]/refund" options={{ title: 'Record Refund' }} />
           <Stack.Screen name="charter/[id]/content" options={{ title: 'Trip Photos & Videos' }} />
-          <Stack.Screen name="posts" options={{ title: 'Posts' }} />
-          <Stack.Screen name="post/[id]" options={{ title: 'Post' }} />
+          <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
+          <Stack.Screen name="task/new" options={{ title: 'New Task' }} />
+          <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
           {/* Customer Mode: no header, no swipe back. The only way out asks for Face ID or the passcode. */}
           <Stack.Screen name="charter/[id]/signoff" options={{ headerShown: false, gestureEnabled: false }} />
         </Stack>

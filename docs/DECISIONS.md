@@ -116,6 +116,7 @@ One line per decision, with the reason. Newest at the bottom.
 | 2026-12-12 | Task types are a list in the database: whoever makes tasks can add one, only the owner renames or hides, and a hidden type stays on its old tasks. Only the built-in social media type has a caption and places to post. | New kinds of work need no app update; nobody can spoil the list for others. |
 | 2026-12-12 | Cody can make his own tasks on his phone, and change or remove only those. Tasks from the back office he can only answer. | His to-dos work without a signal and show in the back office, and an instruction from the office cannot be altered. |
 | 2026-12-12 | Task documents can be PDF, Word or Excel up to 25 MB; no zip files or programs. | Covers leases, forms and lists, and keeps unsafe files off the phone. |
+| 2026-12-12 | The phone opens task files in the iPhone's own viewer, where Share saves them to Files, prints them or opens another app. Adding documents uses the iPhone's Files screen. | No extra software in the app, and it works the way Cody's other apps do. |
 
 ## Known limits (accepted for now)
 
@@ -137,6 +138,8 @@ One line per decision, with the reason. Newest at the bottom.
 - The old pairing-codes table is still in the database, unused. Drop it in a later clean-up.
 - A login cannot be deleted, only turned off.
 - Saved task files stay in Cody's Photos; he deletes them there if he wants.
+- No alert pops up for a new task; Cody sees it when he opens the app.
+- Cody's own tasks cannot be edited on the phone yet; remove and make it again, or edit it in the back office.
 - A task's files cannot be reordered after sending; remove and add them again.
 - "Cash" on the reports means payments whose method is named cash. Renaming that method in Settings stops them being tracked.
 - The back office cannot yet edit a customer's phone number on its own, only through a charter.

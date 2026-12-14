@@ -4,6 +4,8 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
 import {
+  DOCUMENT_TYPES,
+  MAX_DOCUMENT_BYTES,
   MAX_VIDEO_BYTES,
   MEDIA_FOLDER,
   PHOTO_CONTENT_TYPE,
@@ -17,12 +19,14 @@ import {
 } from '@/core/constants';
 import type { MediaFiles, PhotoMeta } from '@/core/media';
 import { MESSAGES } from '@/core/messages';
+import type { Attachment } from '@/core/tasks';
 
 const EXTENSION: Record<string, string> = {
   [PHOTO_CONTENT_TYPE]: 'jpg',
   [SIGNATURE_CONTENT_TYPE]: 'svg',
   'video/quicktime': 'mov',
   'video/mp4': 'mp4',
+  ...Object.fromEntries(Object.entries(DOCUMENT_TYPES).map(([extension, type]) => [type, extension])),
 };
 
 /** A photo saved on this phone: what the server needs to know, plus where the file is. */
@@ -136,7 +140,24 @@ export async function addTripFiles(source: 'camera' | 'library'): Promise<{ save
   return { saved, tooBig };
 }
 
-/** Frees the phone's space once a trip file is removed. */
+/** PDF, Word and Excel files from the Files app. `refused` counts the ones the server would not take. */
+export async function pickDocuments(): Promise<{ saved: Attachment[]; refused: number }> {
+  const { canceled, result } = await File.pickFileAsync({ multipleFiles: true, mimeTypes: Object.values(DOCUMENT_TYPES) });
+  if (canceled) return { saved: [], refused: 0 };
+  const saved: Attachment[] = [];
+  for (const picked of result) {
+    const fileName = picked.name;
+    const contentType = DOCUMENT_TYPES[fileName.split('.').pop()?.toLowerCase() ?? ''];
+    if (!contentType || picked.size === 0 || picked.size > MAX_DOCUMENT_BYTES) continue;
+    const id = Crypto.randomUUID();
+    const destination = fileFor(id, contentType);
+    await picked.copy(destination);
+    saved.push({ ...(await describe(destination, id, contentType)), fileName });
+  }
+  return { saved, refused: result.length - saved.length };
+}
+
+/** Frees the phone's space once a file is removed. */
 export function discardFile(id: string): void {
   try {
     existing(id)?.delete();
